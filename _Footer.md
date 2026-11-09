@@ -1,1 +1,1 @@
-内容对应 [main 分支](https://github.com/334456777/WeFlow) 的最新代码。v6.0.0 及更早的版本以当时 tag 里的文档和 `--help` 为准，之后的版本以 Wiki 仓库中同名的 tag 和 `--help` 为准。文中的耗时和内存是测量时的结果，不随代码更新，持续测量的数字见[基准查看页](https://334456777.github.io/WeFlow/bench/)。
+Wiki内容对应 [main 分支](https://github.com/334456777/WeFlow) 的最新代码。性能基准测试请查看[基准测试页](https://334456777.github.io/WeFlow/bench/)。
