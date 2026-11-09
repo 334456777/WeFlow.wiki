@@ -61,7 +61,11 @@
 - 没有关联 issue 的 PR。
 - 新登记的 issue。
 
-手动运行时勾选 `bench`，会在发布之后调用 `bench.yml`，对比链接和结论写进「性能基准」一节（[#516](https://github.com/334456777/WeFlow/issues/516)、[#601](https://github.com/334456777/WeFlow/issues/601)）。
+手动运行时勾选 `bench`，会在发布之后调用 `bench.yml`，测量 `bench_base` 和新 tag（[#516](https://github.com/334456777/WeFlow/issues/516)、[#601](https://github.com/334456777/WeFlow/issues/601)）：
+
+- `bench_base` 留空时使用上一个版本，正式版对比上一个正式版。
+- 已经测过的提交不重测。
+- 查看页的对比链接和几行结论补进更新日志的「性能基准」一节。
 
 ## 发布 WebUI
 
