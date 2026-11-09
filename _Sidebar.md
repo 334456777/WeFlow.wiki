@@ -3,6 +3,7 @@
 **使用**
 
 - [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考)
+- [聊天与媒体命令](https://github.com/334456777/WeFlow/wiki/聊天与媒体命令)
 - [消息导出](https://github.com/334456777/WeFlow/wiki/消息导出)
 - [缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置)
 - [密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取)

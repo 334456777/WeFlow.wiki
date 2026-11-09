@@ -118,7 +118,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 ### 后台任务
 
-`jobs/useJobs.ts` 被所有页面共用（[#211](https://github.com/334456777/WeFlow/issues/211)）。服务端的任务一次只运行一个，所以最多打开一条事件流。排队中的任务通过每 2 秒重新读取列表观察。
+`jobs/useJobs.ts` 被所有页面共用（[#211](https://github.com/334456777/WeFlow/issues/211)）。服务端默认一次只运行一个任务，网页最多打开一条事件流，跟随第一个运行中的任务。其余任务（排队中的，以及 `--max-tasks` 调大后同时运行的）通过每 2 秒重新读取列表观察。
 
 ### 性能
 

@@ -32,7 +32,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 ## 鉴权
 
-除 `GET /health` 和 `GET /health/events` 外，所有请求都需要令牌，放在 `Authorization: Bearer <令牌>` 头中，或作为 `access_token` 查询参数。
+除 `GET /health`、`GET /health/events` 和 `/ui/` 下的网页文件外，所有请求都需要令牌，放在 `Authorization: Bearer <令牌>` 头中，或作为 `access_token` 查询参数。
 
 没有配置令牌时，`serve` 每次启动生成一个，显示在启动提示中（带 `--json` 时为 `generatedToken`）。设置 `http_api_token` 或传入 `--api-token` 可以固定令牌。
 
@@ -50,9 +50,9 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 |---|---|
 | `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`runtime *`、`cache list` 等 |
 | `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`insight test/trigger/scan` 等 |
-| `PUT` | 修改设置：`config set`、`lang`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
+| `PUT` | 修改设置：`config set`、`lang`、`web use`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
 | `PATCH` | 修改已有内容：只有总被拒绝的 `chat update-message` |
-| `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`insight clear` |
+| `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`web prune`、`insight clear` |
 
 完整的表是 [`serve_api.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/src/serve_api.rs) 中的 `METHODS`，有测试保证它与命令树一致。
 
@@ -67,6 +67,8 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
 
+`GET /chat/anti-revoke/check` 带会话时同样返回 `501`，不带会话时返回空结果，它目前没有在 `/openapi.json` 中标记为被拒绝（[#644](https://github.com/334456777/WeFlow/issues/644)）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
+
 ### 参数
 
 参数名就是长选项名，位置参数使用其名称的 kebab-case 形式（`session-id`），`-` 也可以写成 `_`。
@@ -79,7 +81,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | 开关 | `true` / `false`，值为空表示 `true` |
 | 接收 JSON 的单值参数 | 按 JSON 文本传入 |
 
-服务端把参数还原成命令行，由命令像在终端里一样检查：缺少参数或格式错误时返回 `400`，内容是命令自己的 `invalid_arguments` 错误。命令没有的参数名在执行前就返回 `400`。
+服务端把参数还原成命令行，由命令像在终端里一样检查：缺少参数或格式错误时返回 `400`，内容是命令自己的 `invalid_arguments` 错误。命令没有的参数名在执行前就返回 `400`。请求体最大 1 MiB，超出时返回 `413`，错误码为 `invalid_arguments`。
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:18108/chat/latest?session-id=wxid_xxx&limit=20"
@@ -90,7 +92,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 ## 响应
 
-除 `?return=file` 和作业的事件流外，响应都是 JSON，带 `X-WeFlow-Exit-Code` 头（命令的退出码），失败时还带 `X-WeFlow-Error-Code`。
+命令的响应是 JSON，带 `X-WeFlow-Exit-Code` 头（命令的退出码），失败时还带 `X-WeFlow-Error-Code`。例外是 `?return=file`（`multipart/form-data`）、`/api/` 的媒体路由和 `GET /jobs/<id>/file`（文件本身），以及事件流（`/jobs/<id>/events`、`/health/events`、`/api/push/messages`，SSE）。
 
 | 请求 | 是否执行命令 | 响应体 |
 |---|---|---|
@@ -116,7 +118,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 `std=out` 和 `std=err` 没有错误码，只按退出码决定。
 
-服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`）、`busy`（`429`）。
+服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`，请求体过大时为 `413`）、`busy`（`429`）。
 
 ### 体积
 

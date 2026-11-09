@@ -117,7 +117,3 @@
 ## 文档检查
 
 `make docs-check` 运行 `crates/weflow-native/tests/docs_consistency.rs`，检查两份 README 的相对链接和锚点，以及两份 README、CLAUDE.md 中汉字旁的逗号是否为全角。Wiki 不在主仓库中，由人工同步。
-
-## 看板
-
-GitHub Project「WeFlow」跟踪所有 issue 和 PR 的状态。

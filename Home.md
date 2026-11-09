@@ -38,6 +38,7 @@ flowchart LR
 | 目的 | 从这里开始 |
 |---|---|
 | 查某条命令的行为 | [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考) |
+| 查 `chat`、`image`、`video`、`biz` 的参数 | [聊天与媒体命令](https://github.com/334456777/WeFlow/wiki/聊天与媒体命令) |
 | 导出聊天记录，或了解输出格式 | [消息导出](https://github.com/334456777/WeFlow/wiki/消息导出) |
 | 用脚本或其他程序调用 WeFlow | [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API) |
 | 确认某个功能是否可用 | [不支持的功能](https://github.com/334456777/WeFlow/wiki/不支持的功能) |

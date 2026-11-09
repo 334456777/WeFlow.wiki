@@ -2,18 +2,21 @@
 
 ## 运行方式
 
-`weflow serve --insight` 与 API 一起运行见解引擎，每条生成的见解以 JSON 行输出到 stderr。桌面版的通知弹窗没有对应实现。
+`weflow serve --insight` 与 API 一起运行见解引擎，每条生成的见解输出到 stderr，带 `--json` 时为 JSON 行。桌面版的通知弹窗没有对应实现。
 
 命令行入口：
 
 | 命令 | 作用 |
 |---|---|
 | `insight test` | 测试模型连接 |
-| `insight trigger` | 强制为第一个符合条件的私聊生成一条见解 |
+| `insight trigger [会话 ID]` | 强制为第一个符合条件的私聊生成一条见解，给出会话 ID 时为这个会话生成 |
 | `insight scan` | 执行一次静默扫描 |
-| `insight records`、`get`、`mark-read`、`clear` | 管理保存的记录 |
-| `insight today-stats` | 当日统计 |
-| `insight footprint`、`footprint-summary` | 足迹及其 AI 总结 |
+| `insight records` | 列出记录，最新在前；`--keyword`、`--session`、`--start`、`--end`（Unix 秒）筛选，`--limit`、`--offset` 分页 |
+| `insight get <ID>`、`insight mark-read <ID>` | 读取一条记录；标为已读 |
+| `insight clear` | 删除记录；`--session`、`--start`、`--end` 限定范围，不带时全部删除 |
+| `insight today-stats` | 当日触发次数，只在运行中的 `serve --insight` 内有意义 |
+| `insight footprint` | 足迹统计，`--start`、`--end` 是本地时间的 `YYYY-MM-DD` |
+| `insight footprint-summary <JSON>` | 足迹的 AI 总结，JSON 为 `{rangeLabel, summary, privateSegments, mentionGroups}` |
 
 ## 触发条件
 
