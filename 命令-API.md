@@ -32,7 +32,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 ## 鉴权
 
-除 `GET /health`、`GET /health/events` 和 `/ui/` 下的网页文件外，所有请求都需要令牌，放在 `Authorization: Bearer <令牌>` 头中，或作为 `access_token` 查询参数。
+除 `GET /health`、`GET /health/events`、`/ui/` 下的网页文件，以及有网页时 `GET /` 跳转到 `/ui/` 外，所有请求都需要令牌，放在 `Authorization: Bearer <令牌>` 头中，或作为 `access_token` 查询参数。
 
 没有配置令牌时，`serve` 每次启动生成一个，显示在启动提示中（带 `--json` 时为 `generatedToken`）。设置 `http_api_token` 或传入 `--api-token` 可以固定令牌。
 
@@ -80,7 +80,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `GET` | 查询参数 |
 | 其他方法 | 查询参数和/或 JSON 对象请求体，请求体中的键替换同名的查询参数 |
 | 多个值 | 重复同一个键，或使用 JSON 数组 |
-| 开关 | `true` / `false`，值为空表示 `true` |
+| 开关 | `true` / `false`，也接受 `1` / `0`、`yes` / `no`，不区分大小写；值为空表示 `true` |
 | 接收 JSON 的单值参数 | 按 JSON 文本传入 |
 
 服务端把参数还原成命令行，由命令像在终端里一样检查：缺少参数或格式错误时返回 `400`，内容是命令自己的 `invalid_arguments` 错误。命令没有的参数名在执行前就返回 `400`。请求体最大 1 MiB，超出时返回 `413`，错误码为 `invalid_arguments`。
@@ -141,7 +141,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 | `chat messages`，50 条消息 | 126 KB，3.5 ms | 18 KB，5.1 ms | 87 KB | 15 KB，4.9 ms |
 | `chat contacts`，全部 | 538 KB，6.1 ms | 119 KB，10.7 ms | 154 KB | 71 KB，7.4 ms |
 
-聊天窗口使用的 `fields`：`localId,serverId,localType,sortSeq,createTime,sender,isSend,content,_cursor`。联系人列表使用的：`username,alias,remark,nick_name,small_head_url,local_type`。全部联系人压缩后约 70 KB，所以 `chat contacts` 不分页，由网页自己搜索和排序。
+表中的 `fields` 是测量时聊天窗口和联系人列表所取的键。现在网页读消息时带 `parsed=true`，用 `fields` 只取显示需要的键，列表见 [`messages.ts`](https://github.com/334456777/WeFlow/blob/main/web/src/api/messages.ts) 的 `MESSAGE_KEYS`；联系人带 `parsed=true` 读取，不带 `fields`。`chat contacts` 不分页，由网页自己搜索和排序。
 
 ## 返回文件
 

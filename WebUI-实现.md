@@ -48,7 +48,7 @@
 
 ## 请求与状态
 
-`src/api/client.ts` 是所有调用的入口，`call` 返回 `data` 或抛出 `ApiError`（含状态码、错误码和 `details`）。能走 `/api/` 的读取都走进程内路由（[#413](https://github.com/334456777/WeFlow/issues/413)）。唯一要起子进程的读取 `chat detail --extra` 逐个执行（[#200](https://github.com/334456777/WeFlow/issues/200)）。图片、语音和视频用媒体元素直接请求，令牌放在 `access_token` 查询参数中。
+`src/api/client.ts` 是所有调用的入口，`call` 返回 `data` 或抛出 `ApiError`（含状态码、错误码和 `details`）。能走 `/api/` 的读取都走进程内路由（[#413](https://github.com/334456777/WeFlow/issues/413)）。`chat detail --extra` 要起子进程，逐个执行（[#200](https://github.com/334456777/WeFlow/issues/200)）；`backup inspect` 和 `web list` 没有 `/api/` 路由，同样走子进程。图片、语音和视频用媒体元素直接请求，令牌放在 `access_token` 查询参数中。
 
 **useRead。** 把一次读取表示为 `loading`、`ready` 或 `error`。键变化时重新读取，并通过 `AbortController` 取消上一次请求。
 

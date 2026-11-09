@@ -25,7 +25,7 @@
 | 静默（`silence`） | 扫描长时间没有联系的会话（`runSilenceScan`），`serve --insight` 启动 3 分钟后第一次扫描，之后默认每 4 小时一次，静默默认 3 天算长时间没有联系 |
 | 活动 | 分析最近的活动，每次调用最多处理一个会话，遵守冷却时间（`analyzeRecentActivity`），`serve --insight` 每 5 秒检查一次，冷却时间默认 120 分钟 |
 
-只有 `ai_insight_enabled` 为 `true` 时引擎才工作（`insight test` 除外）。可以处理的会话由 `aiInsightFilterMode` 和 `aiInsightFilterList` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
+只有 `ai_insight_enabled` 为 `true` 时引擎才工作，`insight scan` 同样受这个开关限制，`insight test` 和 `insight trigger` 不受限制。可以处理的会话由 `aiInsightFilterMode` 和 `aiInsightFilterList` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
 
 ## 生成
 
