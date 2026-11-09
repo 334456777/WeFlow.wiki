@@ -38,6 +38,8 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 监听回环地址时（默认如此），服务端还检查每个请求的 `Host` 头，`/health` 也不例外：只响应 `localhost` 和回环地址，端口不限，其他名称返回 `403`，错误码为 `invalid_host`。这样网页就无法把自己的域名解析到 `127.0.0.1` 来访问 API（DNS rebinding）。用 `--host` 监听其他地址时不做这项检查。
 
+跨源请求只放行本机的网页：`Origin` 的主机名是 `localhost`、`127.0.0.1` 或 `[::1]` 时（端口不限），响应才带 `Access-Control-Allow-Origin` 等头，并暴露 `X-WeFlow-Exit-Code`、`X-WeFlow-Error-Code`、`Location`、`Retry-After`、`Server-Timing`。预检请求 `OPTIONS` 不需要令牌，返回 `204`。其他来源的网页读不到响应，命令行工具和脚本不受影响。
+
 ## 请求
 
 ### 路径与方法
@@ -355,5 +357,3 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 37.5 秒（两个半心跳间隔）没有任何事件，说明连接半开，这种情况单靠连接关闭发现不了。
 - `/api/push/messages` 发送同样的 `hello` 和心跳，订阅它的客户端不需要第二条流。
 - 服务端按 Ctrl+C 停止时，两种流最后都发 `event: bye`（数据为 `{"reason": "stopped"}`），客户端由此区分正常停止和连接断开。
-
-没有 `/health/events` 的服务端（5.0.0-rc.5 及更早）网页不再支持。

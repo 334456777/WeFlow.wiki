@@ -1,4 +1,4 @@
-本页说明网页界面各页面的功能和用法。如何启动、如何选择网页版本和内部实现见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)。
+本页说明网页界面各页面的功能和用法。如何启动、如何选择网页版本见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)，内部结构见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现)。
 
 ## 打开网页
 

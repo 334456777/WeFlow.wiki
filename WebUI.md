@@ -1,4 +1,4 @@
-WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/WeFlow/issues/130)），本页说明它的托管、版本管理和内部结构，各页面的功能和用法见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用)。代码位于 [`web/`](https://github.com/334456777/WeFlow/tree/main/web)，开发环境见 [`web/README.zh-CN.md`](https://github.com/334456777/WeFlow/blob/main/web/README.zh-CN.md)。
+WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/WeFlow/issues/130)），本页说明它的托管和版本管理。各页面的功能和用法见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用)，内部结构见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现)。
 
 ## 网页
 
@@ -47,7 +47,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 | `web update` | 下载并选定适用的最新版本，正式版优先于预发布版 |
 | `web prune` | 删除既没有选定、也不是默认版本的版本；正在显示的版本保留 |
 
-**适用条件。** 版本需要的 API 正是这个 `weflow` 提供的（`/health` 的 `apiVersion`），并且它要求的最低 `weflow` 版本不高于这个 `weflow`。manifest 中写有这两项，不适用的版本在下载前就被拒绝；下载后、每次安装、选定或显示时都会再次检查。
+**适用条件。** 版本需要的 API 正是这个 `weflow` 提供的（`/health` 的 `apiVersion`），并且它要求的最低 `weflow` 版本不高于这个 `weflow`，开发构建的 `git describe` 版本按它所在的 tag 计算。manifest 中写有这两项，不适用的版本在下载前就被拒绝；下载后、每次安装、选定或显示时都会再次检查。
 
 **切换。** 网页跟随选定的版本时，通过服务端自己的 API 发出的 `web use` 或 `web update` 立刻生效，不用重启，刷新网页后就是新版本。在终端里运行的，下次启动才生效。
 
@@ -61,99 +61,3 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 **存放。** 版本保存在 `<home>/cache/web/<版本>/`，选定的版本记在 `<home>/cache/web/current`。正在运行的 `serve` 对显示的版本持有 `.lock-<版本>` 的共享锁，`web prune` 删除前检查这个锁，服务无论以什么方式结束，锁都会释放。
 
 访问仓库的方式遵循 OCI Distribution API，`WEFLOW_WEB_REGISTRY` 可以指定其他仓库。
-
-## 内部结构
-
-### 技术栈
-
-| 项目 | 选择 |
-|---|---|
-| 框架 | React 19、TypeScript |
-| 构建 | Vite |
-| 包管理与脚本 | Bun，不需要 Node.js（[#359](https://github.com/334456777/WeFlow/issues/359)、[#364](https://github.com/334456777/WeFlow/issues/364)） |
-| 测试 | `bun test` 和 happy-dom（[#361](https://github.com/334456777/WeFlow/issues/361)） |
-| 图标 | Phosphor，只保留用到的粗细 |
-
-### 目录
-
-| 路径 | 内容 |
-|---|---|
-| `src/api/` | 调用命令 API，每个领域一个文件；`contract.gen.ts` 由契约生成 |
-| `src/shell/` | 侧栏、连接状态、预览对话框、页面路由 |
-| `src/chat/`、`moments/`、`payments/`、`contacts/`、`resources/`、`analytics/`、`reports/`、`footprint/`、`insights/`、`exports/`、`backup/`、`settings/` | 各功能页 |
-| `src/jobs/` | 后台任务，各页共用 |
-| `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
-| `src/i18n/` | 界面语言 |
-| `src/mock/` | 未连接服务时显示的示例记录 |
-| `src/styles/tokens.css` | 设计令牌 |
-| `plugins/` | Vite 插件：包体积上限、图标粗细、版本元数据 |
-| `scripts/` | 开发服务器、契约生成、i18n 检查 |
-
-### 请求与状态
-
-`src/api/client.ts` 是所有调用的入口，`call` 返回 `data` 或抛出 `ApiError`（含状态码、错误码和 `details`）。能走 `/api/` 的读取都走进程内路由（[#413](https://github.com/334456777/WeFlow/issues/413)）。图片、语音和视频用媒体元素直接请求，令牌放在 `access_token` 查询参数中。
-
-**useRead。** 把一次读取表示为 `loading`、`ready` 或 `error`。键变化时重新读取，并通过 `AbortController` 取消上一次请求。
-
-**keptRead。** 用于多个视图共享、只随服务端和账号变化的读取，例如联系人列表（[#402](https://github.com/334456777/WeFlow/issues/402)）。同时请求的视图共享一个请求，重新打开视图时直接取得结果，失败的结果不保留。视图离开时不取消请求，因为其他视图可能在等待。
-
-### 账号隔离
-
-页面保存的记录属于特定的服务端和账号。`api/scope.ts` 管理当前的作用域（[#198](https://github.com/334456777/WeFlow/issues/198)）：
-
-- `/health/events` 的 `data` 在每次启动 `weflow serve`、每次配置变化时都会改变。
-- `data` 变化或服务端失联后恢复时，开始新的作用域。
-- 新作用域开始时清空所有保存的内容，旧作用域请求的结果不再保留。
-
-### 连接状态与实时消息
-
-网页只保持一条事件流（[#221](https://github.com/334456777/WeFlow/issues/221)），并据此显示连接状态：
-
-- 流一断开，指示立刻变为「未连接」，然后按 1、2、4 秒直到最长 30 秒的间隔重连，上下浮动五分之一。
-- 网络恢复、切回标签页或点「重新检测」时立即重连。
-- 空闲时不发任何请求。
-- 网页和服务在同一台机器上时，断网不会切断两者的连接，所以只立即重新确认一次，不直接变红。
-
-打开「实时消息」时（默认打开），网页改为保持 `/api/push/messages` 这条流，左下角显示「实时」。收到消息事件后重新读取会话列表和打开的会话从最后一条消息往后的部分；撤回或断线恢复时还重读最新的一页。
-
-### 后台任务
-
-`jobs/useJobs.ts` 被所有页面共用（[#211](https://github.com/334456777/WeFlow/issues/211)）。服务端默认一次只运行一个任务，网页最多打开一条事件流，跟随第一个运行中的任务。其余任务（排队中的，以及 `--max-tasks` 调大后同时运行的）通过每 2 秒重新读取列表观察。
-
-### 性能
-
-- `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。
-- `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
-- 英文翻译是单独的 chunk，需要英文时才下载。
-- 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
-
-### 语言
-
-界面跟随服务端的语言（[#439](https://github.com/334456777/WeFlow/issues/439)）：
-
-- 文字以中文原文作键：`t('…')`。
-- 英文在 `src/i18n/en.ts`，变量写 `{name}`，英文的计数写 `{n|one|other}`。
-- 模块顶层的标签用 `msg()` 标出，显示时再 `t()`。
-- 日期和星期用 `formatDate`、`relativeDay`，基于 `Intl`。
-- `bun run i18n --check` 在 CI 中检查缺失和多余的英文。
-- 读取的数据中的中文写 `// i18n-ignore: <原因>`。
-
-### 设计语言
-
-界面使用新拟态（Neumorphism）风格（[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：表面同色，靠凸起和凹陷的阴影区分层次。
-
-- 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
-- 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
-- `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
-- `roving.ts` 实现列表的键盘焦点移动（[#195](https://github.com/334456777/WeFlow/issues/195)）。
-- 手机布局有返回按钮、底部导航和全屏会话（[#335](https://github.com/334456777/WeFlow/issues/335)）。
-
-### 示例数据
-
-`src/mock/` 是未连接服务时显示的示例记录，用于聊天、朋友圈、支付列表和控制台，并标明是示例。令牌错误或仍在检测连接时不显示。
-
-### 测试
-
-- `src/api/contract.test.ts` 把 weflow-cli 生成的 `contract/samples.json` 交给网页自己的代码，验证读取和显示，见[服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现#类型化契约)。
-- `web.yml` 在 `web/` 变动时运行契约检查、兼容性检查、i18n 检查、类型检查、测试和构建。
-- `bun run dev` 同时启动 Vite 和读合成账号的 `weflow serve`，`WEFLOW_DEV_ACCOUNT=bench` 改用规模接近真实的基准账号。

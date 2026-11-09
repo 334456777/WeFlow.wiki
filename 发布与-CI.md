@@ -4,8 +4,8 @@
 
 | 工作流 | 触发 | 内容 |
 |---|---|---|
-| `ci.yml` | 代码变动 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）和 `make docs-check`；Windows x64 构建发布版、运行测试并运行一次 |
-| `docs-check.yml` | 两份 README、CLAUDE.md 或 `docs/` 变动 | `make docs-check` |
+| `ci.yml` | 代码变动 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）；Windows x64 构建发布版、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check` |
+| `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
 | `web.yml` | `web/` 变动 | 契约检查、兼容性检查、i18n 检查、类型检查、测试、构建，上传 `dist/` |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
@@ -94,16 +94,11 @@
 
 ## 发布 WebUI
 
-网页与二进制分开发布（[#148](https://github.com/334456777/WeFlow/issues/148)）：
+网页与二进制分开发布（[#148](https://github.com/334456777/WeFlow/issues/148)），与 weflow 同时发布时的顺序见[发版步骤](https://github.com/334456777/WeFlow/wiki/发布与-CI#发版步骤)。只发布网页时，提高 `web/package.json` 的 `version` 后推送 tag `web-v<版本>`，或手动运行 *WebUI release*。
 
-1. 提高 `web/package.json` 的 `version`。
-2. 推送 tag `web-v<版本>`，或手动运行 *WebUI release*。
-3. `web-release.yml` 用 [`web-release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/web-release-check.sh) 校验版本与 `web/package.json` 一致、这个版本尚未发布，构建后打成 zip。
-4. 用 ORAS 发布到 `ghcr.io/334456777/weflow-web:<版本>`，manifest 中注明 API 版本和最低 weflow 版本。
+`web-release.yml` 用 [`web-release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/web-release-check.sh) 校验版本与 `web/package.json` 一致、这个版本尚未发布，构建后打成 zip，再用 ORAS 发布到 `ghcr.io/334456777/weflow-web:<版本>`。已发布的版本拒绝覆盖。
 
-已发布的版本拒绝覆盖。`weflow web` 和 `serve` 从这里下载，校验方式见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#网页的版本)。
-
-`package.json` 的 `weflow.apiVersion` 和 `minBackendVersion` 声明需要的 API，构建时写入 `dist/weflow-web.json`。
+`package.json` 的 `weflow.apiVersion` 和 `minBackendVersion` 声明需要的 API，构建时写入 `dist/weflow-web.json` 和 manifest。`weflow web` 和 `serve` 下载时的校验方式见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#网页的版本)。
 
 ## 第三方依赖补丁
 
