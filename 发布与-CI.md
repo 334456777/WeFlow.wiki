@@ -11,7 +11,7 @@
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行或由 release 调用 | 见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
 
-`rust-toolchain.toml` 固定 Rust 版本，本地与 CI 共用。
+CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
 
 ## 发版步骤
 

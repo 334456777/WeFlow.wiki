@@ -26,7 +26,9 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 这些选项也可以保存在配置文件中，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#serve-的保存设置)。
 
-启动提示是 stderr 上的事件，带 `--json` 时为一行 JSON。默认端口低于 49152，不在 Windows 的动态端口范围内：Hyper-V、WSL 2、Docker 会在这个范围成段保留端口，被保留的端口无法绑定（[#188](https://github.com/334456777/WeFlow/issues/188)）。
+启动提示是 stderr 上的事件，带 `--json` 时为一行 JSON（`server_started`），字段见[命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#stderr-上的事件)。
+
+默认端口低于 49152，不在 Windows 的动态端口范围内：Hyper-V、WSL 2、Docker 会在这个范围成段保留端口，被保留的端口无法绑定（[#188](https://github.com/334456777/WeFlow/issues/188)）。
 
 绑定回环以外的地址时会给出警告：持有令牌的人可以在这台机器上运行任何 `weflow` 命令，使用服务端的文件系统和配置。
 
@@ -198,7 +200,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 |---|---|
 | `status` | 作业开始运行：`{"type": "status", "status": "running"}` |
 | `progress` | `{"type": "progress", "stage", "message", "current", "total", "percent"}`；同时写出多种格式的导出还带 `formats`，即 `[{"name", "done"}]`，表示各格式是否已写完 |
-| `stderr` | stderr 上的其他文本行：`{"type": "stderr", "text"}` |
+| 命令自己的事件 | 命令在 stderr 上发出的其他 JSON 事件，事件名是它的 `type`，例如 `key db` 的 `key_phase`，列表见[命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#stderr-上的事件)；没有 `type` 的 JSON 行名为 `message` |
+| `stderr` | stderr 上不是 JSON 的文本行：`{"type": "stderr", "text"}` |
 | `result` | 结束后的作业及其 `result`，之后事件流结束 |
 
 晚订阅或重连的客户端会收到已保存的事件，每个作业最多 1000 个；带 `Last-Event-ID` 时只收到其后的事件。作业只保存在内存中，已结束的作业保留最近 100 个。

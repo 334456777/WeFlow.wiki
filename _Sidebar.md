@@ -1,4 +1,4 @@
-**[首页](https://github.com/334456777/WeFlow/wiki/Home)**
+**[首页](https://github.com/334456777/WeFlow/wiki/Home)** · [术语表](https://github.com/334456777/WeFlow/wiki/术语表)
 
 **使用**
 
@@ -9,6 +9,7 @@
 - [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API)
 - [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)
   - [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用)
+- [故障排查](https://github.com/334456777/WeFlow/wiki/故障排查)
 - [不支持的功能](https://github.com/334456777/WeFlow/wiki/不支持的功能)
 
 **功能**
