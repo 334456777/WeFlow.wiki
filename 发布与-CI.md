@@ -29,7 +29,7 @@
 
    tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。
 6. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
-7. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，页脚指向这些 tag，供使用旧版本的读者查看当时的文档。
+7. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，供使用旧版本的读者查看当时的文档。
 
 网页必须先于 weflow 发布：`weflow` 的默认网页版本在编译时从 `web/package.json` 读取（[`crates/weflow-cli/build.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/build.rs)），`serve` 启动时要能从仓库下载到这个版本。
 
