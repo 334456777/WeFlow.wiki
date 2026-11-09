@@ -68,7 +68,7 @@
 |---|---|---|---|
 | 会话列表及其状态 | `chat/useSessions.ts`，由 App 持有 | 作用域 | 新的作用域；实时消息（不显示加载）；重试 |
 | 最多 20 个会话的消息（[#159](https://github.com/334456777/WeFlow/issues/159)） | `chat/useMessages.ts` | 作用域和会话；只缓存读到最新消息的 | 新的作用域；这个会话有实时消息；重新连接（全部） |
-| 联系人列表（解析过的和完整的表） | `api/kept.ts` 的 `contactList` | 作用域和哪一份列表 | 新的作用域；重试 |
+| 联系人列表（解析过的和完整的表） | `api/kept.ts` 的 `keptRead`：解析过的由 `api/contacts.ts` 的 `contactList` 读取，完整的表由 `moments/useMomentPeople.ts` 读取 | 作用域和哪一份列表 | 新的作用域；重试 |
 | 私聊分析、群列表 | `analytics/useAnalytics.ts` | 作用域 | 新的作用域；「重新统计」；不统计的好友有变化 |
 | 其余：朋友圈动态、支付、资源、灵感、足迹、报告的年份、设置 | 显示它们的组件 | – | 每次打开页面或卡片时，因为它们会增长 |
 
@@ -115,7 +115,6 @@
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
 - `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
 - `roving.ts` 实现列表的键盘焦点移动（[#195](https://github.com/334456777/WeFlow/issues/195)）。
-- 手机布局有返回按钮、底部导航和全屏会话（[#335](https://github.com/334456777/WeFlow/issues/335)）。
 
 ## 示例数据
 
@@ -133,5 +132,5 @@
 - Bun 在同一个进程中运行所有测试文件，所以测试结束时不能留下改过的全局状态：在 `afterEach` 中调用 `vi.unstubAllGlobals()`、`vi.useRealTimers()` 和 `cleanup()`。
 - `src/api/contract.test.ts` 把 weflow-cli 生成的 `contract/samples.json` 交给网页自己的代码，验证读取和显示，见[类型化契约](https://github.com/334456777/WeFlow/wiki/服务端实现#类型化契约)。
 - `src/requests.test.tsx` 固定了常用流程的请求，包括迟到回复的情况；这些请求列表有变化时，要在 PR 中说明。
-- `web.yml` 在 `web/` 变动时运行契约检查、兼容性检查、i18n 检查、类型检查、测试和构建。
+- CI 中的检查见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#工作流)。
 - `bun run dev` 同时启动 Vite 和读合成账号的 `weflow serve`，`WEFLOW_DEV_ACCOUNT=bench` 改用规模接近真实的基准账号。

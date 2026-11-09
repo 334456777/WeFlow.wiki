@@ -4,11 +4,11 @@
 
 **只读。** WeFlow 从不写入微信的文件。数据库通过只读 VFS 打开，会修改数据库的命令一律拒绝。原因是微信同时打开着这些数据库，写入可能损坏它们，SQLCipher 文件也需要逐页重新加密。
 
-**明文不落盘。** 数据库页在内存中按需解密。解密后的图片和解码后的语音是 WeFlow 自己的缓存，由 `weflow cache` 管理。密钥不写入缓存；为避免重复校验，只保存无法反推密钥的单向指纹。
+**数据库明文不落盘。** 数据库页在内存中按需解密，解密结果不写入磁盘。媒体不在此列：解密后的图片和解码后的语音保存在 WeFlow 自己的缓存中，由 `weflow cache` 管理。密钥不写入缓存；为避免重复校验，只保存无法反推密钥的单向指纹。
 
 **运行中的微信不影响结果。** 每次查询都在一致的快照上进行。微信在读取期间做 checkpoint 时，查询在新快照上重新执行，不会混合两个时间点的数据。
 
-**不依赖闭源组件。** 数据库层、WXGF 解码、朋友圈的 ISAAC-64 都是 Rust 实现，不加载 `wcdb_api`，也不需要 ffmpeg。尚未完成替换的平台辅助程序列在[平台辅助程序](https://github.com/334456777/WeFlow/wiki/平台辅助程序)中。
+**数据库与解码不依赖闭源组件。** 数据库层、WXGF 解码、朋友圈的 ISAAC-64 都是 Rust 实现，不加载 `wcdb_api`，也不需要 ffmpeg。部分平台的取钥和图片自动下载仍使用内嵌的预编译辅助程序，列在[平台辅助程序](https://github.com/334456777/WeFlow/wiki/平台辅助程序)中。
 
 **命令行与 HTTP 行为一致。** HTTP 路由由命令树生成，响应就是命令的 `--json` 输出。高频读取在服务进程内执行，有测试逐字节比较两者。
 
@@ -44,6 +44,9 @@ flowchart LR
 | 用脚本或其他程序调用 WeFlow | [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API) |
 | 确认某个功能是否可用 | [不支持的功能](https://github.com/334456777/WeFlow/wiki/不支持的功能) |
 | 取得数据库或图片密钥失败 | [密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取) |
+| 命令报错，查退出码和错误码 | [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#退出码与错误码) |
+| HTTP 请求返回错误状态码 | [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API#状态码) |
+| 图片、语音或视频取不到 | [媒体解码](https://github.com/334456777/WeFlow/wiki/媒体解码) |
 | 了解微信的数据如何存放 | [微信数据目录](https://github.com/334456777/WeFlow/wiki/微信数据目录) → [数据库解密](https://github.com/334456777/WeFlow/wiki/数据库解密) → [消息存储与读取](https://github.com/334456777/WeFlow/wiki/消息存储与读取) |
 | 修改后端 | [架构](https://github.com/334456777/WeFlow/wiki/架构) → [服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现) |
 | 了解网页各页面的功能 | [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用) |

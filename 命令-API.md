@@ -69,7 +69,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
 
-`GET /chat/anti-revoke/check` 带会话时同样返回 `501`，不带会话时返回空结果，它目前没有在 `/openapi.json` 中标记为被拒绝（[#644](https://github.com/334456777/WeFlow/issues/644)）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
+`chat anti-revoke` 的 `install`、`uninstall`、`check` 不带会话时都返回空结果，带会话时返回 `501`。其中 `GET /chat/anti-revoke/check` 目前没有在 `/openapi.json` 中标记为被拒绝（[#644](https://github.com/334456777/WeFlow/issues/644)）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
 
 ### 参数
 
@@ -133,6 +133,8 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 - 失败的文档原样返回。
 
 `fields` 由服务端处理，不是命令的参数，所以两种路由都可以使用，但不能与 `std`、`return=file`、`Prefer: respond-async` 或媒体路由同时使用。
+
+下表是加入压缩时的测量结果（[#183](https://github.com/334456777/WeFlow/pull/183)），用于比较各种方式的取舍。
 
 | 响应（大账号，`/api/`） | 原样 | br | `fields` | `fields` 加 br |
 |---|---:|---:|---:|---:|
@@ -302,7 +304,7 @@ events.addEventListener("message.new", (e) => console.log(JSON.parse(e.data)));
 | `message.revoke` | 撤回 |
 | `heartbeat` | 每 15 秒一次 |
 
-重连时带 `Last-Event-ID` 或 `?last-event-id=`，收到该 id 之后的事件。两者都不带时，收到所有保留的事件（最近 10 分钟，最多 1000 条）。只允许 `GET`，这个连接不计入 `--max-reads`。实现见[消息推送](https://github.com/334456777/WeFlow/wiki/消息推送)。
+重连时带 `Last-Event-ID` 或 `?last-event-id=`，收到该 id 之后的事件。两者都不带时，收到所有保留的事件。只允许 `GET`，这个连接不计入 `--max-reads`。保留范围和实现见[消息推送](https://github.com/334456777/WeFlow/wiki/消息推送#事件编号与重放)。
 
 ## OpenAPI 描述
 

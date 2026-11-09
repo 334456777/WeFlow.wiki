@@ -19,7 +19,7 @@
 
 1. 查看现有 tag 和上次发布以来的提交，确定版本号，并决定是否勾选 `bench`。
 2. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
-3. 等这个 PR 自己的 CI 全部通过后再合并。只改版本号也不能例外，版本号本身会改变行为：`weflow` 的版本决定网页是否适用，曾因此让 `serve_api` 的测试开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/issues/381)）。
+3. 等这个 PR 自己的 CI 全部通过后再合并。只改版本号也不能例外，版本号本身会改变行为：`weflow` 的版本决定网页是否适用，曾因此让 `serve_api` 的测试开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
 4. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
 5. 运行 `release.yml`：
 
@@ -29,6 +29,7 @@
 
    tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。
 6. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
+7. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，页脚指向这些 tag，供使用旧版本的读者查看当时的文档。
 
 网页必须先于 weflow 发布：`weflow` 的默认网页版本在编译时从 `web/package.json` 读取（[`crates/weflow-cli/build.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/build.rs)），`serve` 启动时要能从仓库下载到这个版本。
 
@@ -52,7 +53,7 @@
 
 构建 6 个平台：Windows、Linux、macOS 各 x64 和 ARM64。
 
-发布版使用 `lto = "thin"` 和 `codegen-units = 1`，并进行 PGO（[#500](https://github.com/334456777/WeFlow/issues/500)）。[`pgo-build.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/pgo-build.sh) 在各平台自己的 runner 上执行：
+发布版使用 `lto = "thin"` 和 `codegen-units = 1`，并进行 PGO（[#500](https://github.com/334456777/WeFlow/issues/500)、[#575](https://github.com/334456777/WeFlow/pull/575)）。[`pgo-build.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/pgo-build.sh) 在各平台自己的 runner 上执行：
 
 1. 编译插桩版的 `weflow` 和 `bench_account`。
 2. 用固定种子生成带媒体的小型合成账号，真实数据不会进入 CI。
@@ -107,7 +108,7 @@
 | 依赖 | 修改 | 上游合并后 |
 |---|---|---|
 | `heic-rs` | 补上 4:2:2、4:4:4 帧内解码 | 换回 crates.io |
-| `sha2` | SHA-512 的 AVX2 后端同时启用 BMI1/BMI2（RustCrypto/hashes#940） | 换回 crates.io |
+| `sha2` | SHA-512 的 AVX2 后端同时启用 BMI1/BMI2（[RustCrypto/hashes#940](https://github.com/RustCrypto/hashes/pull/940)） | 换回 crates.io |
 
 ## 文档检查
 
