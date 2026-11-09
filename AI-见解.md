@@ -19,8 +19,10 @@
 
 | 触发 | 说明 |
 |---|---|
-| 静默（`silence`） | 扫描长时间没有联系的会话（`runSilenceScan`） |
-| 活动 | 分析最近的活动，每次调用最多处理一个会话，遵守冷却时间（`analyzeRecentActivity`） |
+| 静默（`silence`） | 扫描长时间没有联系的会话（`runSilenceScan`），`serve --insight` 启动 3 分钟后第一次扫描，之后默认每 4 小时一次，静默默认 3 天算长时间没有联系 |
+| 活动 | 分析最近的活动，每次调用最多处理一个会话，遵守冷却时间（`analyzeRecentActivity`），`serve --insight` 每 5 秒检查一次，冷却时间默认 120 分钟 |
+
+只有 `ai_insight_enabled` 为 `true` 时引擎才工作（`insight test` 除外）。可以处理的会话由 `aiInsightFilterMode` 和 `aiInsightFilterList` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
 
 ## 生成
 
@@ -32,7 +34,9 @@
 4. 可选的社交内容：绑定 UID 的公开微博。
 5. 提问部分。
 
-默认提示词跟随 CLI 的语言。模型调用使用 OpenAI 兼容的 API，相关配置为 `ai_model_api_base_url`、`ai_model_api_key`、`ai_model_api_model` 和 `ai_model_api_max_tokens`，保存在配置档案中。
+最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `aiInsightAllowContext`、`aiInsightAllowMomentsContext`、`aiInsightAllowSocialContext` 开启。
+
+默认提示词跟随 CLI 的语言，`aiInsightSystemPrompt` 可以替换它。模型调用使用 OpenAI 兼容的 API，相关配置为 `ai_model_api_base_url`、`ai_model_api_key`、`ai_model_api_model`（默认 `gpt-4o-mini`）和 `ai_model_api_max_tokens`，保存在配置档案中。
 
 `config profiles` 只显示 API Key 是否已设置，不显示其内容。
 
@@ -40,7 +44,7 @@
 
 ## 推送
 
-配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds` 后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时报告失败的聊天 ID。
+配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时报告失败的聊天 ID。
 
 ## 隐私
 

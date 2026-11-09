@@ -5,7 +5,7 @@
 | 工作流 | 触发 | 内容 |
 |---|---|---|
 | `ci.yml` | 代码变动 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）和 `make docs-check`；Windows x64 构建发布版、运行测试并运行一次 |
-| `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
+| `docs-check.yml` | 两份 README、CLAUDE.md 或 `docs/` 变动 | `make docs-check` |
 | `web.yml` | `web/` 变动 | 契约检查、兼容性检查、i18n 检查、类型检查、测试、构建，上传 `dist/` |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
@@ -13,9 +13,34 @@
 
 `rust-toolchain.toml` 固定 Rust 版本，本地与 CI 共用。
 
+## 发版步骤
+
+一次同时发布 weflow 和 WebUI 时按以下顺序：
+
+1. 查看现有 tag 和上次发布以来的提交，确定版本号，并决定是否勾选 `bench`。
+2. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
+3. 等这个 PR 自己的 CI 全部通过后再合并。只改版本号也不能例外，版本号本身会改变行为：`weflow` 的版本决定网页是否适用，曾因此让 `serve_api` 的测试开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/issues/381)）。
+4. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
+5. 运行 `release.yml`：
+
+   ```sh
+   gh workflow run release.yml --ref main -f tag=vX.Y.Z -f notes="…"
+   ```
+
+   tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。
+6. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
+
+网页必须先于 weflow 发布：`weflow` 的默认网页版本在编译时从 `web/package.json` 读取（[`crates/weflow-cli/build.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/build.rs)），`serve` 启动时要能从仓库下载到这个版本。
+
+### 补发旧版本
+
+`release.yml` 在旧提交上运行时，`GITHUB_TOKEN` 创建 release 会得到 `HTTP 403 Resource not accessible by integration`：旧提交的 workflow 文件与默认分支不同，需要 workflows 权限。此时在分支上改 `release.yml`，让 Actions 只负责编译，再用个人凭据在本地运行 `gh release create --verify-tag`。
+
+修改 `release.yml` 时注意 GitHub 表达式中 `null == false` 为真，推送 tag 触发时 `inputs.x` 是 `null`，判断手动输入要加上 `github.event_name == 'workflow_dispatch'`。
+
 ## 发布 weflow
 
-`release.yml` 依次执行 build → test → release。
+`release.yml` 依次执行 prepare → build → test → release。
 
 ### 版本与 tag
 
@@ -73,7 +98,7 @@
 
 1. 提高 `web/package.json` 的 `version`。
 2. 推送 tag `web-v<版本>`，或手动运行 *WebUI release*。
-3. `web-release.yml` 校验版本与 `web/package.json` 一致，构建后打成 zip。
+3. `web-release.yml` 用 [`web-release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/web-release-check.sh) 校验版本与 `web/package.json` 一致、这个版本尚未发布，构建后打成 zip。
 4. 用 ORAS 发布到 `ghcr.io/334456777/weflow-web:<版本>`，manifest 中注明 API 版本和最低 weflow 版本。
 
 已发布的版本拒绝覆盖。`weflow web` 和 `serve` 从这里下载，校验方式见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#网页的版本)。

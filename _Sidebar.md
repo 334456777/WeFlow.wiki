@@ -7,7 +7,7 @@
 - [缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置)
 - [密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取)
 - [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API)
-- [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)
+- [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用)
 - [不支持的功能](https://github.com/334456777/WeFlow/wiki/不支持的功能)
 
 **数据与格式**
@@ -23,6 +23,7 @@
 
 - [架构](https://github.com/334456777/WeFlow/wiki/架构)
 - [服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现)
+- [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)
 - [消息推送](https://github.com/334456777/WeFlow/wiki/消息推送)
 - [统计与报告](https://github.com/334456777/WeFlow/wiki/统计与报告)
 - [AI 见解](https://github.com/334456777/WeFlow/wiki/AI-见解)
@@ -31,5 +32,6 @@
 
 **工程**
 
+- [开发指南](https://github.com/334456777/WeFlow/wiki/开发指南)
 - [测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准)
 - [发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI)

@@ -44,6 +44,8 @@ flowchart LR
 | 取得数据库或图片密钥失败 | [密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取) |
 | 了解微信的数据如何存放 | [微信数据目录](https://github.com/334456777/WeFlow/wiki/微信数据目录) → [数据库解密](https://github.com/334456777/WeFlow/wiki/数据库解密) → [消息存储与读取](https://github.com/334456777/WeFlow/wiki/消息存储与读取) |
 | 修改后端 | [架构](https://github.com/334456777/WeFlow/wiki/架构) → [服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现) |
+| 了解网页各页面的功能 | [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用) |
+| 搭建开发环境、提交改动 | [开发指南](https://github.com/334456777/WeFlow/wiki/开发指南) |
 | 修改网页 | [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI) |
 | 运行测试或测量性能 | [测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准) |
 | 发布版本 | [发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI) |

@@ -51,7 +51,10 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`runtime *`、`cache list` 等 |
 | `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`insight test/trigger/scan` 等 |
 | `PUT` | 修改设置：`config set`、`lang`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
+| `PATCH` | 修改已有内容：只有总被拒绝的 `chat update-message` |
 | `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`insight clear` |
+
+完整的表是 [`serve_api.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/src/serve_api.rs) 中的 `METHODS`，有测试保证它与命令树一致。
 
 用其他方法请求返回 `405`，并带 `Allow` 头。
 
@@ -62,7 +65,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `analytics excluded`、`chat group-hint` | 不带 `set` 时 `GET`，带 `set` 时 `PUT` |
 | `sns block-delete` | `action=check` 时 `GET`，`install` 时 `PUT`，`uninstall` 时 `DELETE` |
 
-会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`。
+会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
 
 ### 参数
 
@@ -169,7 +172,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 | `GET /jobs/<id>` | 作业及其 `result` |
 | `GET /jobs/<id>/events` | SSE 事件流，直到作业结束 |
 | `DELETE /jobs/<id>` | 排队或运行中的作业被取消；已结束的作业从列表中删除 |
-| `GET /jobs/<id>/file` | 以 `?return=file` 启动的作业写出的文件 |
+| `GET /jobs/<id>/file` | 以 `?return=file` 启动的作业写出的文件，带 `Content-Disposition: attachment`，网页上的链接点开即可保存 |
 
 作业的字段：
 
@@ -188,8 +191,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 | 事件 | 内容 |
 |---|---|
 | `status` | 作业开始运行：`{"type": "status", "status": "running"}` |
-| `progress` | `{"type": "progress", "stage", "message", "current", "total", "percent"}`，多格式导出还带 `formats` |
-| `stderr` | stderr 上的其他文本行 |
+| `progress` | `{"type": "progress", "stage", "message", "current", "total", "percent"}`；同时写出多种格式的导出还带 `formats`，即 `[{"name", "done"}]`，表示各格式是否已写完 |
+| `stderr` | stderr 上的其他文本行：`{"type": "stderr", "text"}` |
 | `result` | 结束后的作业及其 `result`，之后事件流结束 |
 
 晚订阅或重连的客户端会收到已保存的事件，每个作业最多 1000 个；带 `Last-Event-ID` 时只收到其后的事件。作业只保存在内存中，已结束的作业保留最近 100 个。
@@ -308,7 +311,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 每条命令的每个方法是一个操作，`x-weflow-command` 写明对应的命令。`operationId` 是用 `_` 连接的命令路径（`chat_sessions`）；方法由参数决定的命令，每个方法各有一个操作（`analytics_excluded_get`、`analytics_excluded_put`）。
 - 只读数据库层总是拒绝的操作带有 `"x-weflow-refused": true`，也没有 `200` 回复，客户端可以不提供它们。
 - `GET` 和 `DELETE` 把参数列为查询参数，其他方法列为 JSON 请求体，两种写法对所有方法都有效。
-- 响应描述外层格式、作业和 `?return=file`。能成功的命令都描述了 `data` 的结构，`chat contact` 和 `config get` 除外。类型放在 `components/schemas` 下。
+- 响应描述外层格式、作业和 `?return=file`。能成功的命令都描述了 `data` 的结构，`chat contact` 和 `config get` 除外。类型放在 `components/schemas` 下，如 `Session`、`ParsedMessage`、`MessageRow`、`SearchHit`、`Contact`、`ResourcePage`、`SessionDetail`。
 - 时间除非字段另有说明都是 Unix 秒，可能超过 2^53 的 ID 用字符串，没有内容的可选字段省略，可为空的字段为 `null`。微信自己的表的原始行是 `Row`。
 - `/health`、`/health/events`、`/openapi.json`、`/jobs` 和 `/api/push/messages` 归在 `server` 标签下，进程内读取有各自的操作，如 `api_chat_sessions`。
 
@@ -331,7 +334,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 `GET /health` 不需要令牌，所以客户端可以在拿到令牌前检查版本：
 
 ```json
-{"status": "ok", "apiVersion": "2", "version": "5.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
+{"status": "ok", "apiVersion": "2", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
  "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false}
 ```
 

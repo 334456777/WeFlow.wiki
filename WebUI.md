@@ -1,4 +1,4 @@
-WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/WeFlow/issues/130)），本页说明它的托管、版本管理和内部结构。代码位于 [`web/`](https://github.com/334456777/WeFlow/tree/main/web)，开发环境见 [`web/README.zh-CN.md`](https://github.com/334456777/WeFlow/blob/main/web/README.zh-CN.md)。
+WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/WeFlow/issues/130)），本页说明它的托管、版本管理和内部结构，各页面的功能和用法见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用)。代码位于 [`web/`](https://github.com/334456777/WeFlow/tree/main/web)，开发环境见 [`web/README.zh-CN.md`](https://github.com/334456777/WeFlow/blob/main/web/README.zh-CN.md)。
 
 ## 网页
 
@@ -11,7 +11,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 第 4 种情况下版本还没下载时，服务立刻启动，先用本机已有的、适用的最新版本，没有就只提供 API，同时在后台下载。下载完成后发出事件 `webui_ready`，失败时发出 `webui_unavailable`，已有的版本保持不变。
 
-本机已有但不适用于这个 `weflow` 的版本（例如由更新的 `weflow` 下载的）不会显示，服务端给出警告并改用其他版本（[#635](https://github.com/334456777/WeFlow/issues/635)）。
+本机已有但不适用于这个 `weflow` 的版本（例如由更新的 `weflow` 下载的）不会显示。选定的版本不适用时，服务端给出警告并改用本机其他适用的版本；本机没有其他适用版本时，下载这个 `weflow` 的默认版本，与没有选定过时相同（[#635](https://github.com/334456777/WeFlow/issues/635)）。
 
 ### 令牌
 
@@ -82,6 +82,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 | `src/shell/` | 侧栏、连接状态、预览对话框、页面路由 |
 | `src/chat/`、`moments/`、`payments/`、`contacts/`、`resources/`、`analytics/`、`reports/`、`footprint/`、`insights/`、`exports/`、`backup/`、`settings/` | 各功能页 |
 | `src/jobs/` | 后台任务，各页共用 |
+| `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
 | `src/styles/tokens.css` | 设计令牌 |
