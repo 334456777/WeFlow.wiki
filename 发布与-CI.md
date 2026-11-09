@@ -5,7 +5,7 @@
 | 工作流 | 触发 | 内容 |
 |---|---|---|
 | `ci.yml` | 代码变动 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）和 `make docs-check`；Windows x64 构建发布版、运行测试并运行一次 |
-| `docs-check.yml` | README 或 CLAUDE.md 变动 | `make docs-check` |
+| `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
 | `web.yml` | `web/` 变动 | 契约检查、兼容性检查、i18n 检查、类型检查、测试、构建，上传 `dist/` |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
@@ -40,7 +40,7 @@
 
 ### 打包
 
-每个压缩包包含 `weflow` 程序、`README.md` 和 `LICENSE`，并附 `.sha256` 文件。打包时文件属主设为 `0:0`，以 root 解压时不会还原无关的 UID（[#125](https://github.com/334456777/WeFlow/issues/125)）。
+每个压缩包包含 `weflow` 程序、`README.md`、`README.zh-CN.md` 和 `LICENSE`，并附 `.sha256` 文件。打包时文件属主设为 `0:0`，以 root 解压时不会还原无关的 UID（[#125](https://github.com/334456777/WeFlow/issues/125)）。
 
 ### 测试
 
@@ -87,7 +87,7 @@
 
 ## 文档检查
 
-`make docs-check` 运行 `crates/weflow-native/tests/docs_consistency.rs`，检查 README 的相对链接和锚点，以及 README、CLAUDE.md 中汉字旁的逗号是否为全角。Wiki 不在主仓库中，由人工同步。
+`make docs-check` 运行 `crates/weflow-native/tests/docs_consistency.rs`，检查两份 README 的相对链接和锚点，以及两份 README、CLAUDE.md 中汉字旁的逗号是否为全角。Wiki 不在主仓库中，由人工同步。
 
 ## 看板
 
