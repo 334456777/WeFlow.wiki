@@ -39,6 +39,16 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 修改 `release.yml` 时注意 GitHub 表达式中 `null == false` 为真，推送 tag 触发时 `inputs.x` 是 `null`，判断手动输入要加上 `github.event_name == 'workflow_dispatch'`。
 
+### 试跑
+
+`test.<名称>` 形式的 tag 按发版的方式执行 prepare、build、test，但不发布 Release、不创建 tag、不运行基准测试。各平台的压缩包作为 artifact 留在这次运行上。改了发版构建或检查以后，先试跑一次：
+
+```sh
+gh workflow run release.yml --ref <分支> -f tag=test.<名称>
+```
+
+手动运行时，tag 不存在就用 `--ref` 所选分支的最新提交。也可以推送一个 `test.<名称>` tag，这时用 tag 指向的提交，用完把 tag 删掉。试跑不比较 `weflow --version` 与 tag。
+
 ## 发布 weflow
 
 `release.yml` 依次执行 prepare → build → test → release。
@@ -64,7 +74,9 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 `aarch64-pc-windows-msvc` 的插桩版一启动就崩溃（rustc 的 profiler 运行时问题），按普通方式构建。
 
-Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导入系统自带的 DLL，不需要 Visual C++ 可再发行组件包（[#676](https://github.com/334456777/WeFlow/issues/676)）。参数写在 [`.cargo/config.toml`](https://github.com/334456777/WeFlow/blob/main/.cargo/config.toml)。环境变量 `RUSTFLAGS` 会取代其中的 `rustflags`，所以设置 `RUSTFLAGS` 的构建（如 `pgo-build.sh`）要自己加上 `-Ctarget-feature=+crt-static`。
+Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导入系统自带的 DLL，不需要 Visual C++ 可再发行组件包（[#676](https://github.com/334456777/WeFlow/issues/676)）。参数写在 [`.cargo/config.toml`](https://github.com/334456777/WeFlow/blob/main/.cargo/config.toml)。
+
+构建需要额外的编译参数时，用 `cargo --config "target.<目标>.rustflags=['…']"` 传入，它与 `config.toml` 中的同名数组合并。环境变量 `RUSTFLAGS` 会取代 `config.toml` 中的 `rustflags`，不要用它。`pgo-build.sh` 用这种方式传 `-Cprofile-generate` 和 `-Cprofile-use`；TOML 的单引号字符串使 Windows 路径中的反斜杠无需转义。
 
 ### 打包
 
