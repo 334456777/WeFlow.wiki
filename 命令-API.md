@@ -334,7 +334,13 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 | `version` | `/health`、`info.version` | `weflow` 的版本 |
 | `apiVersion` | `/health`、`info.x-weflow-api-version` | API 规则的版本，涵盖路由、方法、参数、响应和作业 |
 
-`apiVersion` 目前为 `2`。只有会让现有客户端出错的改动才会提升它，新增命令或选项不会。提升到 2 的改动：
+`apiVersion` 目前为 `3`。只有会让现有客户端出错的改动才会提升它，新增命令或选项不会。
+
+提升到 3 的改动：
+
+- `backup create` 去掉 `no-images`、`no-voice`、`no-emojis`，改为按需加入的 `images`、`videos`、`files`、`emojis`（[#643](https://github.com/334456777/WeFlow/issues/643)）。去掉的参数在微信 4.x 上从来没有效果，但旧客户端发送它们时，服务端会以未知参数返回 `400`。
+
+提升到 2 的改动：
 
 - 解析过的消息的 `serverId` 改为字符串（[#399](https://github.com/334456777/WeFlow/issues/399)）。
 - `messageKey` 不再带数据库的路径（[#443](https://github.com/334456777/WeFlow/issues/443)）。
@@ -344,7 +350,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 `GET /health` 不需要令牌，所以客户端可以在拿到令牌前检查版本：
 
 ```json
-{"status": "ok", "apiVersion": "2", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
+{"status": "ok", "apiVersion": "3", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
  "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false}
 ```
 
