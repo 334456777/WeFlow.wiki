@@ -245,6 +245,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 - `serverId` 是十进制字符串，因为微信的 ID 可能超过 2^53。
 - `messageKey` 在任何机器上都相同，只写数据库的名字（`message_0`），不写路径（[#443](https://github.com/334456777/WeFlow/issues/443)）。
 - `fields` 可以去掉 `rawContent`，即解析前的 XML。
+- `parsedContent` 是聊天窗口显示的文字：群消息开头的 `<发送者>:` 一行已去掉，系统消息取其中可读的提示（如撤回提示），规则与导出相同，见[消息解码](https://github.com/334456777/WeFlow/wiki/消息导出#消息解码)。
 
 `chat message` 带 `parsed=true` 时只返回这条消息，结构与 `chat messages --parsed` 相同，并带上 `_cursor`。媒体列表可以用 `local-id` 和 `create-time` 找到消息，再用游标翻到它前后的消息。
 
