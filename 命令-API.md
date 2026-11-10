@@ -338,7 +338,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 提升到 3 的改动：
 
-- `backup create` 去掉 `no-images`、`no-voice`、`no-emojis`，改为按需加入的 `images`、`videos`、`files`、`emojis`（[#643](https://github.com/334456777/WeFlow/issues/643)）。去掉的参数在微信 4.x 上从来没有效果，但旧客户端发送它们时，服务端会以未知参数返回 `400`。
+- `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
 
 提升到 2 的改动：
 

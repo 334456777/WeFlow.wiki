@@ -64,6 +64,8 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 `aarch64-pc-windows-msvc` 的插桩版一启动就崩溃（rustc 的 profiler 运行时问题），按普通方式构建。
 
+Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导入系统自带的 DLL，不需要 Visual C++ 可再发行组件包（[#676](https://github.com/334456777/WeFlow/issues/676)）。参数写在 [`.cargo/config.toml`](https://github.com/334456777/WeFlow/blob/main/.cargo/config.toml)。环境变量 `RUSTFLAGS` 会取代其中的 `rustflags`，所以设置 `RUSTFLAGS` 的构建（如 `pgo-build.sh`）要自己加上 `-Ctarget-feature=+crt-static`。
+
 ### 打包
 
 每个压缩包包含 `weflow` 程序、`README.md`、`README.zh-CN.md` 和 `LICENSE`，并附 `.sha256` 文件。打包时文件属主设为 `0:0`，以 root 解压时不会还原无关的 UID（[#125](https://github.com/334456777/WeFlow/issues/125)）。
@@ -75,6 +77,7 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 - 压缩包的 SHA-256。
 - 压缩包的内容完整。
 - 包里的 `weflow --version` 与 tag 一致。
+- Windows 包里的 `weflow.exe` 不导入 `VCRUNTIME*`、`MSVCP*`（`llvm-objdump -p`）。
 
 全部通过才发布。
 
