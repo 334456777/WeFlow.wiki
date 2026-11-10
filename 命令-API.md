@@ -69,9 +69,9 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `analytics excluded`、`chat group-hint` | 不带 `set` 时 `GET`，带 `set` 时 `PUT` |
 | `sns block-delete` | `action=check` 时 `GET`，`install` 时 `PUT`，`uninstall` 时 `DELETE` |
 
-会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
+会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`GET /chat/anti-revoke/check`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
 
-`chat anti-revoke` 的 `install`、`uninstall`、`check` 不带会话时都返回空结果，带会话时返回 `501`。其中 `GET /chat/anti-revoke/check` 目前没有在 `/openapi.json` 中标记为被拒绝（[#644](https://github.com/334456777/WeFlow/issues/644)）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
+`chat anti-revoke` 的 `install`、`uninstall`、`check` 不带会话时都返回空结果，带会话时返回 `501`；三者在 `/openapi.json` 中都标记为被拒绝（`x-weflow-refused`，没有 `200` 回复），WebUI 的命令控制台也不运行它们（`check` 自 [#644](https://github.com/334456777/WeFlow/issues/644) 起）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
 
 ### 参数
 
