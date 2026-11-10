@@ -113,6 +113,16 @@
 
 - 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
+- 弹簧动画（[#652](https://github.com/334456777/WeFlow/issues/652)）：四组弹簧的参数只写在 `motion.ts` 的 `springs` 里。启动时 `installSprings` 用 Motion（`motion` 包）的 `spring()` 把每组弹簧算成「静止所需的时长 + CSS `linear()` 曲线」，写成 `--spring-control`、`--spring-overlay`、`--spring-feedback`、`--spring-settle` 和只含时长的 `--spring-<名字>-duration`，放在所有样式表之前，`tokens.css` 的减少动画规则排在后面，把它们设为 `0ms`。各组的用途如下；不支持 `linear()` 的浏览器用同样的时长和 ease-out 曲线。
+
+  | 弹簧 | 参数 | 用在 |
+  |---|---|---|
+  | `control` | stiffness 600，damping 30，mass 1，略有回弹 | 分段控件的滑块、开关的旋钮、勾选框的对勾、悬停凹陷的滑动、会话选中条、卡片的箭头 |
+  | `overlay` | stiffness 320，damping 28，mass 1 | 弹出层、对话框、卡片展开收起、手机端的导航面板、导出按钮旁的选项展开 |
+  | `feedback` | stiffness 380，damping 18，mass 1，回弹最多 | 提示条出现、开关打开时亮起的圆点 |
+  | `settle` | stiffness 1200，damping 80，mass 0.1，不回弹 | 拖动的卡片松手后落位和其他卡片让位（Web Animations API，经 `springTiming`）、侧栏折叠 |
+
+  退出动画仍用 `--duration-exit` 和 ease-out，悬停、阴影、颜色的过渡仍用原来的时长和曲线。
 - `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
 - `roving.ts` 实现列表的键盘焦点移动（[#195](https://github.com/334456777/WeFlow/issues/195)）。
 
