@@ -4,10 +4,10 @@
 
 | 工作流 | 触发 | 内容 |
 |---|---|---|
-| `ci.yml` | 代码变动。PR 不因 HTML 导出模板（`template.html`、`list.html`）、`build.mjs` 和由它们生成的副本运行：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）；Windows x64 构建发布版、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check` |
+| `ci.yml` | 代码变动。PR 不因 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css`、`build.mjs` 和由它们生成的副本运行：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）；Windows x64 构建发布版、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check` |
 | `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
 | `web.yml` | `web/` 变动 | 契约检查、兼容性检查、i18n 检查、类型检查、测试、构建，上传 `dist/` |
-| `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`）或其构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
+| `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css` 或构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行或由 release 调用 | 见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
