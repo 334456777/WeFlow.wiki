@@ -7,6 +7,7 @@
 | `ci.yml` | 代码变动 | Linux、macOS 运行 `make ci`（rustfmt、clippy、全部测试）；Windows x64 构建发布版、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check` |
 | `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
 | `web.yml` | `web/` 变动 | 契约检查、兼容性检查、i18n 检查、类型检查、测试、构建，上传 `dist/` |
+| `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`）或其构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的两份模板，有变化就以 github-actions[bot] 提交到该分支；不做检查。这次提交用 `GITHUB_TOKEN` 推送，不会触发其他工作流，CI 在该分支下次推送时运行（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行或由 release 调用 | 见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
