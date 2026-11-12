@@ -54,7 +54,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | 方法 | 命令 |
 |---|---|
 | `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`runtime *`、`cache list` 等 |
-| `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`insight test/trigger/scan` 等 |
+| `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`image download-original`、`insight test/trigger/scan` 等 |
 | `PUT` | 修改设置：`config set`、`lang`、`web use`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
 | `PATCH` | 修改已有内容：只有总被拒绝的 `chat update-message` |
 | `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`web prune`、`insight clear` |
@@ -230,6 +230,8 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 不支持 `?std`、`?return=file` 和 `Prefer: respond-async`，返回 `400`；其他命令返回 `404`。不带 `fast=true` 的 `chat detail`、带 `with-media=true` 的 `sns timeline`、带 `set` 的 `analytics excluded` 按子进程路由执行。
 
+另有一个不是读的命令也在服务进程内执行：`POST /api/image/download-original`。图片自动下载钩子只在服务进程里，把请求交给子进程没有意义，见[请求下载原图](https://github.com/334456777/WeFlow/wiki/命令-API#请求下载原图)。
+
 ### 读取消息
 
 优先使用游标分页，`offset` 随深度变慢。原理见[消息存储与读取](https://github.com/334456777/WeFlow/wiki/消息存储与读取#分页方式)。
@@ -285,6 +287,23 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 - 视频不解码，边读边发，再长的视频也不占内存。微信还没下载的视频返回 `404`，要先在微信中打开它。
 
 媒体路由有自己的上限 `--max-media`，不计入 `--max-reads` 和 `--max-tasks`，一屏图片不会挡住旁边消息的读取。
+
+### 请求下载原图
+
+`POST /api/image/download-original` 让微信下载一条图片消息的原图（[#766](https://github.com/334456777/WeFlow/issues/766)），参数为 `session-id`、`msg-id`、`create-time`，与 `chat image-info` 相同。它在服务进程内执行，因为图片自动下载钩子只在这个进程里。
+
+请求先写进钩子的请求页，微信下一次调用下载函数时由钩子在微信自己的线程上执行，所以原图不会立刻出现。响应为 `{success, path, bytes}`：`path` 是原图将写入的 `<md5>_h.dat` 路径，`bytes` 是消息给出的原图字节数。原图出现后，`chat image-info` 的 `hd` 为 `true`，`GET /api/chat/image-data?...&variant=hd` 返回它。原理见[按单条消息触发下载](https://github.com/334456777/WeFlow/wiki/平台辅助程序#按单条消息触发下载)。
+
+以下情况返回失败：
+
+| 情况 | 错误码 | HTTP |
+|---|---|---|
+| 这个进程里没有运行钩子：不是 Windows x64，或 `serve_image_auto_download` 为 `false` | `unsupported` | `501` |
+| 钩子没有挂在微信上（`the image auto-download hook is not installed`），例如微信没在运行 | `runtime_error` | `500` |
+| 消息的图片没有原图（`cdnbigimgurl`、`aeskey`、`hdlength` 缺一个） | `runtime_error` | `500` |
+| 本机没有消息所在月份的 `Img` 目录，原图无处可写 | `runtime_error` | `500` |
+
+`GET /health` 的 `imageAutoDownload` 说明服务端能不能收到原图请求，网页据此决定是否请求。
 
 ### 朋友圈媒体
 
@@ -352,7 +371,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 ```json
 {"status": "ok", "apiVersion": "3", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
- "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false}
+ "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false, "imageAutoDownload": true}
 ```
 
 | 字段 | 含义 |
@@ -361,6 +380,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 | `lang` | 服务端回复所用的语言，`zh` 或 `en` |
 | `limits` | 可同时运行的数量 |
 | `insight` | 是否同时运行见解引擎 |
+| `imageAutoDownload` | 是否在运行图片自动下载钩子，即 `image download-original` 能否使用 |
 
 ## 保持连接
 
