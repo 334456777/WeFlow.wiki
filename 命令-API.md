@@ -58,7 +58,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `PATCH` | 修改已有内容：只有总被拒绝的 `chat update-message` |
 | `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`web prune`、`insight clear` |
 
-完整的表是 [`serve_api.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/src/serve_api.rs) 中的 `METHODS`，有测试保证它与命令树一致。
+完整的表是 [`serve_api/rules.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/src/serve_api/rules.rs) 中的 `METHODS`，有测试保证它与命令树一致。
 
 用其他方法请求返回 `405`，并带 `Allow` 头。
 

@@ -14,7 +14,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `src/App.tsx`、`src/app.css` | 工作台（[#401](https://github.com/334456777/WeFlow/issues/401)）：左侧导航，中间是页面，右侧是操作控制台；持有各页面共用的连接、账号、会话列表和任务，负责从一个页面打开另一个页面 |
+| `src/App.tsx` | 工作台（[#401](https://github.com/334456777/WeFlow/issues/401)）：左侧导航，中间是页面，右侧是操作控制台；持有各页面共用的连接、账号、会话列表和任务，负责从一个页面打开另一个页面 |
 | `src/shell/` | 所有页面共用的外壳：侧栏与连接状态、媒体预览、整个网页的偏好、页面的两种形状（`ScrollPage`、`BrowserPanel`），以及 `page.ts` 定义的页面接口（`Shell`、`Page`） |
 | `src/api/` | 调用命令 API，每个领域一个文件。`client.ts` 是入口，`backend.ts` 管理连接状态，`live.ts` 分发实时消息，`scope.ts`、`kept.ts` 见[请求与状态](https://github.com/334456777/WeFlow/wiki/WebUI-实现#请求与状态)，`contract.gen.ts` 由契约生成 |
 | `src/chat/` | 聊天页（[#196](https://github.com/334456777/WeFlow/issues/196)～[#199](https://github.com/334456777/WeFlow/issues/199)），以及控制台的会话资料、群成员和媒体卡片（[#200](https://github.com/334456777/WeFlow/issues/200)） |
@@ -36,6 +36,7 @@
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
 | `src/styles/tokens.css` | 设计令牌 |
+| `src/app.css` | 各页面共用的样式；只属于一个页面的样式在该页面目录下的 CSS 文件里（见[设计语言](https://github.com/334456777/WeFlow/wiki/WebUI-实现#设计语言)） |
 | `plugins/` | Vite 插件：包体积上限、图标粗细、版本元数据 |
 | `scripts/` | 开发服务器、契约生成和兼容性检查、i18n 检查 |
 | `contract/` | 契约快照和样本，由 weflow-cli 的测试生成 |
@@ -112,6 +113,7 @@
 界面使用新拟态（Neumorphism）风格（[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：表面同色，靠凸起和凹陷的阴影区分层次。
 
 - 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
+- 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名，才放进页面的样式表。页面的样式表在开发服务器和打包结果里都排在 `app.css` 之前，所以靠排在后面才胜过共用规则的页面规则（同等优先级、作用于同一元素）留在 `app.css`。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
 - 弹簧动画（[#652](https://github.com/334456777/WeFlow/issues/652)）：四组弹簧的参数只写在 `motion.ts` 的 `springs` 里。启动时 `installSprings` 用 Motion（`motion` 包）的 `spring()` 把每组弹簧算成「静止所需的时长 + CSS `linear()` 曲线」，写成 `--spring-control`、`--spring-overlay`、`--spring-feedback`、`--spring-settle` 和只含时长的 `--spring-<名字>-duration`，放在所有样式表之前，`tokens.css` 的减少动画规则排在后面，把它们设为 `0ms`。各组的用途如下；不支持 `linear()` 的浏览器用同样的时长和 ease-out 曲线。
 
