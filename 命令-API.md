@@ -14,7 +14,8 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 |---|---|
 | `--host`、`--port` | 监听地址，默认 `127.0.0.1:18108` |
 | `--api-token` | 访问令牌，也可用 `WEFLOW_HTTP_TOKEN` 或配置中的 `http_api_token` |
-| `--insight`、`--image-auto-download` | 同时运行这些服务 |
+| `--insight` | 同时运行 AI 见解引擎 |
+| `--image-auto-download` | 已删除；Windows x64 上默认开启图片自动下载，用 `serve_image_auto_download` 关闭 |
 | `--max-tasks` | 同时运行的 `POST` 任务数，默认 1 |
 | `--max-reads` | 同时运行的其他命令数，默认为 CPU 核数 |
 | `--max-media` | `/api/` 媒体路由同时解码的数量，默认为 CPU 核数 |
