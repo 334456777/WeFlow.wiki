@@ -113,7 +113,7 @@
 界面使用新拟态（Neumorphism）风格（[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：表面同色，靠凸起和凹陷的阴影区分层次。
 
 - 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
-- 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名，才放进页面的样式表。页面的样式表在开发服务器和打包结果里都排在 `app.css` 之前，所以靠排在后面才胜过共用规则的页面规则（同等优先级、作用于同一元素）留在 `app.css`。
+- 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名（`:is()`、`:has()` 里的不算），才放进页面的样式表。页面的样式表在开发服务器和打包结果里都排在 `app.css` 之前，同等优先级时 `app.css` 的规则胜出：页面规则要盖过作用于同一元素的共用规则时，选择器里同时写上共用规则的类名，以优先级取胜，不靠先后顺序（如 `.icon-button.resource-locate`、`.segmented.contact-kinds > button`、`.chart-ticks.heatmap-ticks`，[#737](https://github.com/334456777/WeFlow/issues/737)）。提高优先级时还要核对 `app.css` 里作用于同一元素、应当胜过这条页面规则的规则（尤其是窄屏的媒体查询），它们的优先级不能低于提高后的选择器。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
 - 弹簧动画（[#652](https://github.com/334456777/WeFlow/issues/652)）：四组弹簧的参数只写在 `motion.ts` 的 `springs` 里。启动时 `installSprings` 用 Motion（`motion` 包）的 `spring()` 把每组弹簧算成「静止所需的时长 + CSS `linear()` 曲线」，写成 `--spring-control`、`--spring-overlay`、`--spring-feedback`、`--spring-settle` 和只含时长的 `--spring-<名字>-duration`，放在所有样式表之前，`tokens.css` 的减少动画规则排在后面，把它们设为 `0ms`。各组的用途如下；不支持 `linear()` 的浏览器用同样的时长和 ease-out 曲线。
 
