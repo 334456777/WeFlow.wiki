@@ -126,6 +126,7 @@
 
   退出动画仍用 `--duration-exit` 和 ease-out，悬停、阴影、颜色的过渡仍用原来的时长和曲线。
 - 选中时加粗的标签始终按粗体宽度占位（[#772](https://github.com/334456777/WeFlow/pull/772)）：芯片和设置向导的步骤在选中时把标签设为 semibold，拉丁字母和数字的粗体比常规体宽。标签写成 `Chip.tsx` 的 `SteadyLabel`（芯片用同一文件的 `Chip`），`.steady-label` 在标签下面放一份 `content: attr(data-label)` 的粗体副本（`visibility: hidden`、高度 0），使标签不论是否选中都和粗体一样宽，选中一项不会挤动同一行后面的项。副本不可见，不进入无障碍树，不改变按钮的可访问名称。宽度由等宽网格列、`flex: 1` 或整行决定的控件（分段控件、侧栏导航、日历、手机标签栏和导航面板）不受加粗影响，不用 `SteadyLabel`。
+- 内容的进入动画（[#776](https://github.com/334456777/WeFlow/issues/776)）：从透明、下移半个 `--enter-offset` 的位置进入，时长 `--duration-base`，缓动 `--ease-out`，与 `app.css` 的 `content-in` 关键帧相同。切换主导航时，App 让新页面的面板进入；`BrowserPanel` 的 `detailKey` 是右侧显示的那一项（会话、联系人、发布者、商户、设置的分类），同一页里它变化时右侧内容进入，换页时只播放面板的动画。两处都由 `motion.ts` 的 `contentIn` 用 Web Animations API 播放，不重新挂载组件，页面的状态不受影响；减少动画时时长令牌为 0，不播放。
 - `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
 - `roving.ts` 实现列表的键盘焦点移动（[#195](https://github.com/334456777/WeFlow/issues/195)）。
 
