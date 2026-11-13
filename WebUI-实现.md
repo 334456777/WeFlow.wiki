@@ -125,6 +125,7 @@
   | `settle` | stiffness 1200，damping 80，mass 0.1，不回弹 | 拖动的卡片松手后落位和其他卡片让位（Web Animations API，经 `springTiming`）、侧栏折叠 |
 
   退出动画仍用 `--duration-exit` 和 ease-out，悬停、阴影、颜色的过渡仍用原来的时长和曲线。
+- 选中时加粗的标签始终按粗体宽度占位（[#772](https://github.com/334456777/WeFlow/pull/772)）：芯片和设置向导的步骤在选中时把标签设为 semibold，拉丁字母和数字的粗体比常规体宽。标签写成 `Chip.tsx` 的 `SteadyLabel`（芯片用同一文件的 `Chip`），`.steady-label` 在标签下面放一份 `content: attr(data-label)` 的粗体副本（`visibility: hidden`、高度 0），使标签不论是否选中都和粗体一样宽，选中一项不会挤动同一行后面的项。副本不可见，不进入无障碍树，不改变按钮的可访问名称。宽度由等宽网格列、`flex: 1` 或整行决定的控件（分段控件、侧栏导航、日历、手机标签栏和导航面板）不受加粗影响，不用 `SteadyLabel`。
 - `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
 - `roving.ts` 实现列表的键盘焦点移动（[#195](https://github.com/334456777/WeFlow/issues/195)）。
 
