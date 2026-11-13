@@ -31,7 +31,7 @@
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
-| `src/motion.ts`、`theme.ts` | 弹簧预设和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
+| `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
 | `src/TokenForm.tsx`、`files.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载 |
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
@@ -92,7 +92,7 @@
 ## 性能
 
 - `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。
-- `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 202 kB，超出时构建失败。把 gzip 后的体积压回 200 kB 的工作见 [#779](https://github.com/334456777/WeFlow/issues/779)。
+- `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
 - 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。
 - 英文翻译是单独的 chunk，需要英文时才下载。
 - 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
@@ -115,16 +115,15 @@
 - 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
 - 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名（`:is()`、`:has()` 里的不算），才放进页面的样式表。页面的样式表在开发服务器和打包结果里都排在 `app.css` 之前，同等优先级时 `app.css` 的规则胜出：页面规则要盖过作用于同一元素的共用规则时，选择器里同时写上共用规则的类名，以优先级取胜，不靠先后顺序（如 `.icon-button.resource-locate`、`.segmented.contact-kinds > button`、`.chart-ticks.heatmap-ticks`，[#737](https://github.com/334456777/WeFlow/issues/737)）。提高优先级时还要核对 `app.css` 里作用于同一元素、应当胜过这条页面规则的规则（尤其是窄屏的媒体查询），它们的优先级不能低于提高后的选择器。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
-- 弹簧动画（[#652](https://github.com/334456777/WeFlow/issues/652)）：四组弹簧的参数只写在 `motion.ts` 的 `springs` 里。启动时 `installSprings` 用 Motion（`motion` 包）的 `spring()` 把每组弹簧算成「静止所需的时长 + CSS `linear()` 曲线」，写成 `--spring-control`、`--spring-overlay`、`--spring-feedback`、`--spring-settle` 和只含时长的 `--spring-<名字>-duration`，放在所有样式表之前，`tokens.css` 的减少动画规则排在后面，把它们设为 `0ms`。各组的用途如下；不支持 `linear()` 的浏览器用同样的时长和 ease-out 曲线。
+- 过渡短而不回弹（[#780](https://github.com/334456777/WeFlow/issues/780)）：动画只交代状态的变化，不让人等它停稳。控件在 120ms 内到位，悬停凹陷跟上指针的速度足以让点击落在看到的那一行上。
 
-  | 弹簧 | 参数 | 用在 |
-  |---|---|---|
-  | `control` | stiffness 600，damping 30，mass 1，略有回弹 | 分段控件的滑块、开关的旋钮、勾选框的对勾、悬停凹陷的滑动、会话选中条、卡片的箭头 |
-  | `overlay` | stiffness 320，damping 28，mass 1 | 弹出层、对话框、卡片展开收起、手机端的导航面板、导出按钮旁的选项展开 |
-  | `feedback` | stiffness 380，damping 18，mass 1，回弹最多 | 提示条出现、开关打开时亮起的圆点 |
-  | `settle` | stiffness 1200，damping 80，mass 0.1，不回弹 | 拖动的卡片松手后落位和其他卡片让位（Web Animations API，经 `springTiming`）、侧栏折叠 |
+  | 时长和曲线 | 用在 |
+  |---|---|
+  | `--duration-snap`（120ms）+ `--ease-snap` | 分段控件的滑块、开关的旋钮和亮起的圆点、勾选框的对勾、悬停凹陷的滑动、会话选中条、卡片的箭头 |
+  | `--duration-panel`（300ms）+ `--ease-snap` | 卡片展开收起、导出按钮旁的选项展开、手机端的导航面板、侧栏折叠、拖动的卡片松手后落位和其他卡片让位 |
+  | `--duration-base`（200ms）+ `--ease-out` | 弹出层、对话框、提示条出现、内容的进入动画 |
 
-  退出动画仍用 `--duration-exit` 和 ease-out，悬停、阴影、颜色的过渡仍用原来的时长和曲线。
+  退出动画用 `--duration-exit` 和 `--ease-out`。用 Web Animations API 的地方（卡片拖动、内容的进入动画）经 `motion.ts` 的 `timing` 读取同样的令牌。
 - 选中时加粗的标签始终按粗体宽度占位（[#772](https://github.com/334456777/WeFlow/pull/772)）：芯片和设置向导的步骤在选中时把标签设为 semibold，拉丁字母和数字的粗体比常规体宽。标签写成 `Chip.tsx` 的 `SteadyLabel`（芯片用同一文件的 `Chip`），`.steady-label` 在标签下面放一份 `content: attr(data-label)` 的粗体副本（`visibility: hidden`、高度 0），使标签不论是否选中都和粗体一样宽，选中一项不会挤动同一行后面的项。副本不可见，不进入无障碍树，不改变按钮的可访问名称。宽度由等宽网格列、`flex: 1` 或整行决定的控件（分段控件、侧栏导航、日历、手机标签栏和导航面板）不受加粗影响，不用 `SteadyLabel`。
 - 内容的进入动画（[#776](https://github.com/334456777/WeFlow/issues/776)）：从透明、下移半个 `--enter-offset` 的位置进入，时长 `--duration-base`，缓动 `--ease-out`，与 `app.css` 的 `content-in` 关键帧相同。切换主导航时，App 让新页面的面板进入，操作控制台显示的卡片有变化时一起进入（设置页沿用之前浏览的记录页的卡片，进入设置页时控制台不动）；`BrowserPanel` 的 `detailKey` 是右侧显示的那一项（会话、联系人、发布者、商户、设置的分类），同一页里它变化时右侧内容进入，换页时只播放面板的动画。两处都由 `motion.ts` 的 `contentIn` 用 Web Animations API 播放，不重新挂载组件，页面的状态不受影响；减少动画时时长令牌为 0，不播放。
 - `HoverTrack` 实现悬停凹陷的平移：指针移到另一个可点击元素时，凹陷从上一个位置滑过去（[#232](https://github.com/334456777/WeFlow/issues/232)）。
