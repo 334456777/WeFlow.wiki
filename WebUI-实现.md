@@ -92,7 +92,7 @@
 ## 性能
 
 - `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。
-- `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
+- `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 202 kB，超出时构建失败。gzip 的预算在压回 200 kB 之前放宽了 2 kB（[#779](https://github.com/334456777/WeFlow/issues/779)）。
 - 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。
 - 英文翻译是单独的 chunk，需要英文时才下载。
 - 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
