@@ -340,7 +340,6 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 提升到 3 的改动：
 
 - `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
-- `key scan-image` 的参数是微信进程 `pid` 和 32 位十六进制密文，响应字段是 `pid`、`ciphertext`，不再是 `userDir`（[#91](https://github.com/334456777/WeFlow/issues/91)）。
 
 提升到 2 的改动：
 
