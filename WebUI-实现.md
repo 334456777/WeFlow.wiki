@@ -4,7 +4,7 @@
 
 | 项目 | 选择 |
 |---|---|
-| 框架 | React 19、TypeScript |
+| 框架 | 源码按 React 19 来写，构建时由 Preact 11 渲染（`preact/compat`） |
 | 构建 | Vite |
 | 包管理与脚本 | Bun，不需要 Node.js（[#359](https://github.com/334456777/WeFlow/issues/359)、[#364](https://github.com/334456777/WeFlow/issues/364)） |
 | 测试 | `bun test` 和 happy-dom（[#361](https://github.com/334456777/WeFlow/issues/361)） |
@@ -93,6 +93,7 @@
 
 - `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。
 - `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
+- 构建把 `react`、`react-dom` 指到 `preact/compat`（`plugins/reactAlias.ts`）。页面用到的钩子、`createPortal` 和 `flushSync` 都在这个兼容层里，首屏因此不包含 `react-dom`。
 - 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。
 - 英文翻译是单独的 chunk，需要英文时才下载。
 - 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
