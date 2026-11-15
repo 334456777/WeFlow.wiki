@@ -32,7 +32,7 @@
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
 | `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
-| `src/TokenForm.tsx`、`files.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载 |
+| `src/TokenForm.tsx`、`files.ts`、`zip.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载；把 .xlsx 的各个文件打成 zip |
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
 | `src/styles/tokens.css` | 设计令牌 |
@@ -94,8 +94,10 @@
 - `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。
 - `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
 - 构建把 `react`、`react-dom` 指到 `preact/compat`（`plugins/reactAlias.ts`）。页面用到的钩子、`createPortal` 和 `flushSync` 都在这个兼容层里，首屏因此不包含 `react-dom`。
-- 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。
-- 英文翻译是单独的 chunk，需要英文时才下载。
+- 页面从 `react`、`react-dom` 只用具名导入（[#783](https://github.com/334456777/WeFlow/issues/783)）。默认导入和命名空间导入会读兼容层的默认导出对象，构建因此保留 `lazy`、`Suspense`、`hydrate` 等页面不用的部分；`plugins/reactAlias.test.ts` 检查这一点。
+- 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。生产构建删去图标组件给 React DevTools 看的 `displayName`（`plugins/iconNames.ts`），开发服务器保留。
+- 英文翻译是单独的 chunk，需要英文时才下载。它不导入其他 chunk 和 CSS，构建把 Vite 为 `import()` 准备的预加载辅助函数换成只调用导入的版本（`plugins/plainImport.ts`）；被 `import()` 的 chunk 有东西要预加载，或 Vite 的辅助函数换了模块时，构建失败。构建也不写 `<link rel="modulepreload">`，因此不带 modulepreload 的 polyfill。
+- 首屏不带压缩库：.xlsx 的每个文件由浏览器的 `CompressionStream('deflate-raw')` 压缩，`src/zip.ts` 只写文件头、中央目录和 CRC-32。
 - 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
 
 ## 语言
