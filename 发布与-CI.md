@@ -42,7 +42,7 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 ### 试跑
 
-`test.<名称>` 形式的 tag 按发版的方式执行 prepare、build、test，但不发布 Release、不创建 tag、不运行基准测试。各平台的压缩包作为 artifact 留在这次运行上。改了发版构建或检查以后，先试跑一次：
+`test.<名称>` 形式的 tag 按发版的方式执行 prepare、build、test，但不发布 Release、不创建 tag、不运行基准测试。各平台的压缩包作为 artifact 留在这次运行上，保留 7 天（发版和试跑的构建产物都是 7 天，正式发布的包在 Release 里）。改了发版构建或检查以后，先试跑一次：
 
 ```sh
 gh workflow run release.yml --ref <分支> -f tag=test.<名称>
