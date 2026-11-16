@@ -111,5 +111,5 @@
 
 命令控制台：
 
-- CLI 独有的工具：`db open`、`image auto-download start`、`runtime info`，点「在控制台打开」后在下方的控制台中填写参数。
+- CLI 独有的工具：`db open`、`image auto-download start`，点「在控制台打开」后在下方的控制台中填写参数。
 - 命令控制台：读取 `/openapi.json`，为每条命令按参数类型生成表单，运行后显示结果。没有专门页面的命令也可以在这里运行，只读数据库层总是拒绝的命令被标出，不能运行。

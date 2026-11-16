@@ -53,7 +53,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 | 方法 | 命令 |
 |---|---|
-| `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`runtime *`、`cache list` 等 |
+| `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`cache list` 等 |
 | `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`insight test/trigger/scan` 等 |
 | `PUT` | 修改设置：`config set`、`lang`、`web use`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
 | `PATCH` | 修改已有内容：只有总被拒绝的 `chat update-message` |
@@ -226,7 +226,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 - `sns`：`timeline`（不带 `with-media`）、`users`、`stats`、`post-counts`
 - `analytics`：`overall`、`rankings`、`time`、`excluded`（不带 `set`）、`exclude-candidates`
 - `biz`：`accounts`、`messages`、`pay-records`
-- 其他：`insight footprint`、`insight get`、`report annual years`、`cache list`、`config get`、`config profiles`、`runtime info`、`db detect`、`db test`、`db wxid`
+- 其他：`insight footprint`、`insight get`、`report annual years`、`cache list`、`config get`、`config profiles`、`db detect`、`db test`、`db wxid`
 
 不支持 `?std`、`?return=file` 和 `Prefer: respond-async`，返回 `400`；其他命令返回 `404`。不带 `fast=true` 的 `chat detail`、带 `with-media=true` 的 `sns timeline`、带 `set` 的 `analytics excluded` 按子进程路由执行。
 
@@ -341,6 +341,8 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 - `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
 - `key scan-image` 的参数是 `<pid> <ciphertext>`，响应是与 `key image-mem` 相同的 `ImageMemKey`（[#795](https://github.com/334456777/WeFlow/issues/795)）。
+- 去掉 `runtime info`、`runtime manifest` 和 `cache clear --runtime`，`cache list` 的每项不再有 `inUse`（[#129](https://github.com/334456777/WeFlow/issues/129)）。
+- `/health` 增加 `platform` 字段，值为 `windows`、`macos` 或 `linux`。
 
 提升到 2 的改动：
 
@@ -353,13 +355,14 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 ```json
 {"status": "ok", "apiVersion": "3", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
- "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false}
+ "platform": "windows", "limits": {"maxTasks": 1, "maxReads": 4, "maxMedia": 4}, "insight": false}
 ```
 
 | 字段 | 含义 |
 |---|---|
 | `data` | 不透明的值，服务每次启动、配置每次改变时变化，是带密钥的哈希，不透露配置内容 |
 | `lang` | 服务端回复所用的语言，`zh` 或 `en` |
+| `platform` | 服务端所在计算机的系统：`windows`、`macos` 或 `linux` |
 | `limits` | 可同时运行的数量 |
 | `insight` | 是否同时运行见解引擎 |
 
