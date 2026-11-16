@@ -340,6 +340,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 提升到 3 的改动：
 
 - `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
+- `key scan-image` 的参数是 `<pid> <ciphertext>`，响应是与 `key image-mem` 相同的 `ImageMemKey`（[#795](https://github.com/334456777/WeFlow/issues/795)）。
 
 提升到 2 的改动：
 
