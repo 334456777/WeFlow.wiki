@@ -341,7 +341,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 - `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
 - `key scan-image` 的参数是 `<pid> <ciphertext>`，响应是与 `key image-mem` 相同的 `ImageMemKey`（[#795](https://github.com/334456777/WeFlow/issues/795)）。
-- 去掉 `runtime info`、`runtime manifest` 和 `cache clear --runtime`，`cache list` 的每项不再有 `inUse`（[#129](https://github.com/334456777/WeFlow/issues/129)）。
+- 去掉 `runtime info`、`runtime manifest`，`cache list` 的每项不再有 `inUse`（[#129](https://github.com/334456777/WeFlow/issues/129)）。
 - `/health` 增加 `platform` 字段，值为 `windows`、`macos` 或 `linux`。
 
 提升到 2 的改动：
