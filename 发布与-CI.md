@@ -20,7 +20,7 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 1. 查看现有 tag 和上次发布以来的提交，确定版本号，并决定是否勾选 `bench`。
 2. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
-3. 等这个 PR 自己的 CI 全部通过后再合并。只改版本号也不能例外，版本号本身会改变行为：`weflow` 的版本决定网页是否适用，版本一变，`serve_api` 的测试可能开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
+3. 这个 PR 自己的 CI 全部通过后再合并。只改版本号的 PR 同样如此，因为版本号本身会改变行为：`weflow` 的版本决定网页是否适用，版本一变，`serve_api` 的测试可能开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
 4. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
 5. 运行 `release.yml`：
 
@@ -36,19 +36,19 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 
 ### 补发旧版本
 
-`release.yml` 在旧提交上运行时，`GITHUB_TOKEN` 创建 release 会得到 `HTTP 403 Resource not accessible by integration`：旧提交的 workflow 文件与默认分支不同，需要 workflows 权限。此时在分支上改 `release.yml`，让 Actions 只负责编译，再用个人凭据在本地运行 `gh release create --verify-tag`。
+`release.yml` 在旧提交上运行时，`GITHUB_TOKEN` 创建 release 会得到 `HTTP 403 Resource not accessible by integration`：旧提交的 workflow 文件与默认分支不同，需要 workflows 权限。此时在分支上修改 `release.yml`，由 Actions 只负责编译，再用个人凭据在本地运行 `gh release create --verify-tag`。
 
 修改 `release.yml` 时注意 GitHub 表达式中 `null == false` 为真，推送 tag 触发时 `inputs.x` 是 `null`，判断手动输入要加上 `github.event_name == 'workflow_dispatch'`。
 
 ### 试跑
 
-`test.<名称>` 形式的 tag 按发版的方式执行 prepare、build、test，但不发布 Release、不创建 tag、不运行基准测试。各平台的压缩包作为 artifact 留在这次运行上，保留 7 天（发版和试跑的构建产物都是 7 天，正式发布的包在 Release 里）。改了发版构建或检查以后，先试跑一次：
+`test.<名称>` 形式的 tag 按发版的方式执行 prepare、build、test，但不发布 Release、不创建 tag、不运行基准测试。各平台的压缩包作为这次运行的 artifact 保留 7 天（发版和试跑的构建产物都保留 7 天，正式发布的包在 Release 中）。修改发版的构建或检查后，先试跑一次：
 
 ```sh
 gh workflow run release.yml --ref <分支> -f tag=test.<名称>
 ```
 
-手动运行时，tag 不存在就用 `--ref` 所选分支的最新提交。也可以推送一个 `test.<名称>` tag，这时用 tag 指向的提交，用完把 tag 删掉。试跑不比较 `weflow --version` 与 tag。
+手动运行时，tag 不存在则使用 `--ref` 所选分支的最新提交。也可以推送一个 `test.<名称>` tag，此时使用 tag 指向的提交，试跑后删除这个 tag。试跑不比较 `weflow --version` 与 tag。
 
 ## 发布 weflow
 
@@ -73,7 +73,7 @@ gh workflow run release.yml --ref <分支> -f tag=test.<名称>
 
 训练没有执行到的代码按冷代码优化，因此修改参数或 API 时要同步核对训练清单，单条训练失败只产生警告。
 
-`aarch64-pc-windows-msvc` 的插桩版一启动就崩溃（rustc 的 profiler 运行时问题），按普通方式构建。
+`aarch64-pc-windows-msvc` 的插桩版启动即崩溃（rustc 的 profiler 运行时问题），因此按普通方式构建。
 
 Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导入系统自带的 DLL，不需要 Visual C++ 可再发行组件包（[#676](https://github.com/334456777/WeFlow/issues/676)）。参数写在 [`.cargo/config.toml`](https://github.com/334456777/WeFlow/blob/main/.cargo/config.toml)。
 

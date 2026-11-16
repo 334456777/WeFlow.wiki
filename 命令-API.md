@@ -1,4 +1,4 @@
-`weflow serve` 把每条命令都提供为 HTTP 接口：路径就是命令路径，参数就是命令的选项，返回的就是终端看到的内容。例如 `GET /config/list` 返回 `weflow --json config list` 的输出。
+`weflow serve` 把每条命令都提供为 HTTP 接口：路径就是命令路径，参数就是命令的选项，响应就是命令在终端上的输出。例如 `GET /config/list` 返回 `weflow --json config list` 的输出。
 
 本页是接口的使用说明，内部实现和性能见[服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现)，网页见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)。
 
@@ -38,9 +38,9 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 没有配置令牌时，`serve` 每次启动生成一个，显示在启动提示中（带 `--json` 时为 `generatedToken`）。设置 `http_api_token` 或传入 `--api-token` 可以固定令牌。
 
-监听回环地址时（默认如此），服务端还检查每个请求的 `Host` 头，`/health` 也不例外：只响应 `localhost` 和回环地址，端口不限，其他名称返回 `403`，错误码为 `invalid_host`。这样网页就无法把自己的域名解析到 `127.0.0.1` 来访问 API（DNS rebinding）。用 `--host` 监听其他地址时不做这项检查。
+监听回环地址时（默认如此），服务端还检查每个请求的 `Host` 头，`/health` 也不例外：只响应 `localhost` 和回环地址，端口不限，其他名称返回 `403`，错误码为 `invalid_host`，以防止网页把自己的域名解析到 `127.0.0.1` 后访问 API（DNS rebinding）。用 `--host` 监听其他地址时不做这项检查。
 
-跨源请求只放行本机的网页：`Origin` 的主机名是 `localhost`、`127.0.0.1` 或 `[::1]` 时（端口不限），响应才带 `Access-Control-Allow-Origin` 等头，并暴露 `X-WeFlow-Exit-Code`、`X-WeFlow-Error-Code`、`Location`、`Retry-After`、`Server-Timing`。预检请求 `OPTIONS` 不需要令牌，返回 `204`。其他来源的网页读不到响应，命令行工具和脚本不受影响。
+跨源请求只放行本机的网页：`Origin` 的主机名是 `localhost`、`127.0.0.1` 或 `[::1]` 时（端口不限），响应才带 `Access-Control-Allow-Origin` 等头，并暴露 `X-WeFlow-Exit-Code`、`X-WeFlow-Error-Code`、`Location`、`Retry-After`、`Server-Timing`。预检请求 `OPTIONS` 不需要令牌，返回 `204`。其他来源的网页无法读取响应，命令行工具和脚本不受影响。
 
 ## 请求
 
@@ -136,7 +136,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 `fields` 由服务端处理，不是命令的参数，所以两种路由都可以使用，但不能与 `std`、`return=file`、`Prefer: respond-async` 或媒体路由同时使用。
 
-下表是加入压缩时的测量结果（[#183](https://github.com/334456777/WeFlow/pull/183)），用于比较各种方式的取舍。
+下表是 [#183](https://github.com/334456777/WeFlow/pull/183) 中的测量结果，用于比较几种方式的取舍。
 
 | 响应（大账号，`/api/`） | 原样 | br | `fields` | `fields` 加 br |
 |---|---:|---:|---:|---:|
@@ -216,7 +216,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 ## 进程内路由
 
-`GET /api/<命令路径>` 在服务进程内执行读命令，数据库在请求之间保持打开。参数、响应、状态码和响应头都与不带 `/api/` 的路径相同，只是更快。
+`GET /api/<命令路径>` 在服务进程内执行读命令，数据库在请求之间保持打开。参数、响应、状态码和响应头都与不带 `/api/` 的路径相同，但不启动子进程，因此更快。
 
 支持的命令：
 
@@ -281,9 +281,9 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 - 响应带 `ETag`（视频由文件大小和修改时间得出）和 `Cache-Control: private, max-age=3600`。带 `If-None-Match` 且内容没变时返回 `304`。
 - 支持 `Range: bytes=…`，返回 `206` 并带 `Content-Range`，起点超出文件末尾时返回 `416`。请求多个区间，或 `If-Range` 指向文件的另一个版本时，返回整个文件。
-- 视频不解码，边读边发，再长的视频也不占内存。微信还没下载的视频返回 `404`，要先在微信中打开它。
+- 视频不解码，边读边发，内存占用与视频长度无关。微信尚未下载的视频返回 `404`，需要先在微信中打开它。
 
-媒体路由有自己的上限 `--max-media`，不计入 `--max-reads` 和 `--max-tasks`，一屏图片不会挡住旁边消息的读取。
+媒体路由有自己的上限 `--max-media`，不计入 `--max-reads` 和 `--max-tasks`，因此同一屏的图片请求不会阻塞消息的读取。
 
 ### 朋友圈媒体
 
@@ -334,7 +334,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 | `version` | `/health`、`info.version` | `weflow` 的版本 |
 | `apiVersion` | `/health`、`info.x-weflow-api-version` | API 规则的版本，涵盖路由、方法、参数、响应和作业 |
 
-`apiVersion` 目前为 `3`。只有会让现有客户端出错的改动才会提升它，新增命令或选项不会。
+当前的 `apiVersion` 为 `3`。只有会让现有客户端出错的改动才提升它，新增命令或选项不提升。
 
 提升到 3 的改动：
 
@@ -350,7 +350,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 不带 `parsed` 的消息行改为 `MessageRow`，`chat search` 的结果改为 `SearchHit`（[#492](https://github.com/334456777/WeFlow/issues/492)）。
 - 去掉 `config import`（[#537](https://github.com/334456777/WeFlow/issues/537)）。
 
-`GET /health` 不需要令牌，所以客户端可以在拿到令牌前检查版本：
+`GET /health` 不需要令牌，因此客户端可以在取得令牌前检查版本：
 
 ```json
 {"status": "ok", "apiVersion": "3", "version": "6.0.0", "data": "5f1c0a9e3b7d2c41", "lang": "en",
@@ -370,6 +370,6 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 `GET /health/events` 以 SSE 提供与 `/health` 相同的内容。它不需要令牌（`EventSource` 不能带请求头），同样做 `Host` 检查，也不启动任何后台工作。
 
 - 连上后先发 `event: hello`，数据就是 `/health` 的响应，之后每 15 秒发一次 `event: heartbeat`，数据为 `{"data": "…"}`。心跳是事件而不是注释行，网页才能收到。
-- 37.5 秒（两个半心跳间隔）没有任何事件，说明连接半开，这种情况单靠连接关闭发现不了。
+- 37.5 秒（两个半心跳间隔）内没有任何事件，说明连接处于半开状态；这种情况无法仅凭连接关闭检测到。
 - `/api/push/messages` 发送同样的 `hello` 和心跳，订阅它的客户端不需要第二条流。
-- 服务端按 Ctrl+C 停止时，两种流最后都发 `event: bye`（数据为 `{"reason": "stopped"}`），客户端由此区分正常停止和连接断开。
+- 服务端因 Ctrl+C 停止时，两种流最后都发送 `event: bye`（数据为 `{"reason": "stopped"}`），客户端据此区分正常停止和连接断开。

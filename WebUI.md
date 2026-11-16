@@ -9,7 +9,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 3. `--web-version` 指定的版本，只对本次运行有效，需要时先下载。
 4. `weflow web use` 选定的版本；没有选定时，使用这个 `weflow` 的默认版本，即构建时 `web/package.json` 中的版本。二进制中只记录版本号，不含网页本身。
 
-第 4 种情况下版本还没下载时，服务立刻启动，先用本机已有的、适用的最新版本，没有就只提供 API，同时在后台下载。下载完成后发出事件 `webui_ready`，失败时发出 `webui_unavailable`，已有的版本保持不变。
+第 4 种情况下版本尚未下载时，服务立即启动，先使用本机已有的、适用的最新版本，没有时只提供 API，同时在后台下载。下载完成后发出事件 `webui_ready`，失败时发出 `webui_unavailable`，已有的版本保持不变。
 
 本机已有但不适用于这个 `weflow` 的版本（例如由更新的 `weflow` 下载的）不会显示。选定的版本不适用时，服务端给出警告并改用本机其他适用的版本；本机没有其他适用版本时，下载这个 `weflow` 的默认版本，与没有选定过时相同（[#635](https://github.com/334456777/WeFlow/issues/635)）。
 
@@ -49,7 +49,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 **适用条件。** 版本需要的 API 正是这个 `weflow` 提供的（`/health` 的 `apiVersion`），并且它要求的最低 `weflow` 版本不高于这个 `weflow`，开发构建的 `git describe` 版本按它所在的 tag 计算。manifest 中写有这两项，不适用的版本在下载前就被拒绝；下载后、每次安装、选定或显示时都会再次检查。
 
-**切换。** 网页跟随选定的版本时，通过服务端自己的 API 发出的 `web use` 或 `web update` 立刻生效，不用重启，刷新网页后就是新版本。在终端里运行的，下次启动才生效。
+**切换。** 网页跟随选定的版本时，通过服务端自己的 API 执行的 `web use` 或 `web update` 立即生效，不需要重启，刷新网页即显示新版本。在终端中执行时，下次启动 `serve` 才生效。
 
 **校验（[`webui.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/webui.rs)）。**
 

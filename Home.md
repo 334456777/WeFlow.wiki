@@ -43,9 +43,9 @@ flowchart LR
 | 导出聊天记录，或了解输出格式 | [消息导出](https://github.com/334456777/WeFlow/wiki/消息导出) |
 | 用脚本或其他程序调用 WeFlow | [命令 API](https://github.com/334456777/WeFlow/wiki/命令-API) |
 | 确认某个功能是否可用 | [不支持的功能](https://github.com/334456777/WeFlow/wiki/不支持的功能) |
-| 命令报错、取不到密钥、媒体取不到、网页连不上 | [故障排查](https://github.com/334456777/WeFlow/wiki/故障排查) |
+| 排查命令报错、取钥失败、媒体缺失、网页无法连接 | [故障排查](https://github.com/334456777/WeFlow/wiki/故障排查) |
 | 查退出码、错误码和 HTTP 状态码 | [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#退出码与错误码)、[命令 API](https://github.com/334456777/WeFlow/wiki/命令-API#状态码) |
-| 遇到不熟悉的术语 | [术语表](https://github.com/334456777/WeFlow/wiki/术语表) |
+| 查询术语的含义 | [术语表](https://github.com/334456777/WeFlow/wiki/术语表) |
 | 了解微信的数据如何存放 | [微信数据目录](https://github.com/334456777/WeFlow/wiki/微信数据目录) → [数据库解密](https://github.com/334456777/WeFlow/wiki/数据库解密) → [消息存储与读取](https://github.com/334456777/WeFlow/wiki/消息存储与读取) |
 | 修改后端 | [架构](https://github.com/334456777/WeFlow/wiki/架构) → [服务端实现](https://github.com/334456777/WeFlow/wiki/服务端实现) |
 | 了解网页各页面的功能 | [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用) |
