@@ -16,7 +16,7 @@
 |---|---|
 | `src/App.tsx` | 工作台（[#401](https://github.com/334456777/WeFlow/issues/401)）：左侧导航，中间是页面，右侧是操作控制台；持有各页面共用的连接、账号、会话列表和任务，负责从一个页面打开另一个页面 |
 | `src/shell/` | 所有页面共用的外壳：侧栏与连接状态、媒体预览、整个网页的偏好、页面的两种形状（`ScrollPage`、`BrowserPanel`），以及 `page.ts` 定义的页面接口（`Shell`、`Page`） |
-| `src/api/` | 调用命令 API，每个领域一个文件。`client.ts` 是入口，`backend.ts` 管理连接状态，`live.ts` 分发实时消息，`scope.ts`、`kept.ts` 见[请求与状态](https://github.com/334456777/WeFlow/wiki/WebUI-实现#请求与状态)，`contract.gen.ts` 由契约生成 |
+| `src/api/` | 调用命令 API，每个领域一个文件。`client.ts` 是入口，`backend.ts` 管理连接状态，`presence.ts` 判断看不见的页面何时放开长连接，`live.ts` 分发实时消息，`scope.ts`、`kept.ts` 见[请求与状态](https://github.com/334456777/WeFlow/wiki/WebUI-实现#请求与状态)，`contract.gen.ts` 由契约生成 |
 | `src/chat/` | 聊天页（[#196](https://github.com/334456777/WeFlow/issues/196)～[#199](https://github.com/334456777/WeFlow/issues/199)），以及控制台的会话资料、群成员和媒体卡片（[#200](https://github.com/334456777/WeFlow/issues/200)） |
 | `src/moments/` | 朋友圈（[#202](https://github.com/334456777/WeFlow/issues/202)） |
 | `src/payments/` | 微信支付（[#204](https://github.com/334456777/WeFlow/issues/204)）：逐页读取全部通知，从各行文字拆出金额、方式、状态和收款方 |
@@ -79,15 +79,16 @@
 
 - 流一断开，指示立刻变为「未连接」，然后按 1、2、4 秒直到最长 30 秒的间隔重连，上下浮动五分之一。
 - 网络恢复、切回标签页或点「重新检测」时立即重连。
+- 看不见的页面不占连接（[#799](https://github.com/334456777/WeFlow/issues/799)）：页面隐藏超过 10 秒（切到别的标签页、窗口最小化或被遮住），或进入往返缓存（bfcache）、被浏览器冻结时，关闭事件流，连接状态保持原样，期间也不重连；页面重新可见时立即重连。Chrome 对同一主机最多同时开 6 条 HTTP/1.1 连接，由同一浏览器的所有标签页共用，每个页面若一直占一条，开到第 6 个页面时请求就会全部排队。判断在 `src/api/presence.ts`，事件流、后台任务和设置向导都按它开关；10 秒的宽限让来回切换标签页时不必每次重连。
 - 空闲时不发任何请求。
 - 网页和服务在同一台机器上时，断网不会切断两者的连接，所以只立即重新确认一次，不直接变红。
 - 网页拿 `hello` 中的版本和自己需要的版本比对，不满足时显示「版本不兼容」。
 
-打开「实时消息」时（默认打开），网页改为保持 `/api/push/messages` 这条流，左下角显示「实时」。收到消息事件后重新读取会话列表和打开的会话从最后一条消息往后的部分；撤回或断线恢复时还重读最新的一页。
+打开「实时消息」时（默认打开），网页改为保持 `/api/push/messages` 这条流，左下角显示「实时」。收到消息事件后重新读取会话列表和打开的会话从最后一条消息往后的部分；撤回或断线恢复时还重读最新的一页。重连（包括页面重新可见后的重连）时带上最后一条消息事件的 `last-event-id`，服务端补发其间的消息。
 
 ## 后台任务
 
-`jobs/useJobs.ts` 被所有页面共用（[#211](https://github.com/334456777/WeFlow/issues/211)）。服务端默认一次只运行一个任务，网页最多打开一条事件流，跟随第一个运行中的任务。其余任务（排队中的，以及 `--max-tasks` 调大后同时运行的）通过每 2 秒重新读取列表观察。
+`jobs/useJobs.ts` 被所有页面共用（[#211](https://github.com/334456777/WeFlow/issues/211)）。服务端默认一次只运行一个任务，网页最多打开一条事件流，跟随第一个运行中的任务。其余任务（排队中的，以及 `--max-tasks` 调大后同时运行的）通过每 2 秒重新读取列表观察。页面看不见时（见[连接状态与实时消息](https://github.com/334456777/WeFlow/wiki/WebUI-实现#连接状态与实时消息)）关闭任务的事件流、停止重读列表，重新可见时读一次列表，再跟随运行中的任务；设置向导里 `key db` 的阶段流同样处理。重新打开的任务事件流由服务端补发保留的事件，进度和阶段以最后一条为准。
 
 ## 性能
 
@@ -148,8 +149,8 @@
 - Bun 在同一个进程中运行所有测试文件，所以测试结束时不能留下改过的全局状态：在 `afterEach` 中调用 `vi.unstubAllGlobals()`、`vi.useRealTimers()` 和 `cleanup()`。
 - `src/api/contract.test.ts` 把 weflow-cli 生成的 `contract/samples.json` 交给网页自己的代码，验证读取和显示，见[类型化契约](https://github.com/334456777/WeFlow/wiki/服务端实现#类型化契约)。
 - `src/requests.test.tsx` 固定了常用流程的请求，包括迟到回复的情况；这些请求列表有变化时，要在 PR 中说明。
-- 冒烟测试（[#789](https://github.com/334456777/WeFlow/issues/789)）检查发布出去的网页。`bun test` 用 React 渲染，生产构建由 Preact 渲染，两者的更新时机、事件和部分钩子的实现不同，单元测试通过不能说明生产构建也正确。`bun run smoke` 在 `bun run build` 之后运行，代码在 `web/smoke/`：`run.ts` 编译并启动合成账号的 `weflow serve --ui-dir web/dist`（与 `bun run dev` 共用 `scripts/account.ts`），先用中文的服务端、再用英文的服务端运行各项检查；`cdp.ts` 启动无头 Chrome，经 Chrome DevTools Protocol 操作页面，不依赖其他包；`checks.ts` 是各项检查，覆盖记录浏览（向上滚动加载更早的消息）、会话搜索和类型筛选、侧栏的收起和展开、颜色主题（含跟随系统）、图片预览的打开、翻页和关闭、朋友圈、微信支付、日历浮层、操作控制台的卡片和会话内搜索、手机宽度，以及英文界面。
-- 每项检查在新的标签页里打开网页，检查完关闭，开始前清空 localStorage，所以各项检查互不影响。每个页面占一条事件流连接，不关闭的标签页会占满浏览器对同一主机的连接（[#799](https://github.com/334456777/WeFlow/issues/799)）。点击、滚轮、输入和按键由 CDP 发出真实的输入事件，点击前确认目标位置没有被其他元素挡住。
-- 冒烟测试只断言显示的文字和元素个数，不做像素对比。页面在检查期间出现控制台错误、未捕获的异常或加载失败时，检查同样失败；唯一允许的是「图片测试」中三个文件都没有的那张图片返回的 404。失败时打印还在等待回复的请求，并在 `target/web-smoke/` 留下截图，CI 把截图上传为 artifact。`bun run smoke <词>` 只运行名字含这个词的检查。
+- 冒烟测试（[#789](https://github.com/334456777/WeFlow/issues/789)）检查发布出去的网页。`bun test` 用 React 渲染，生产构建由 Preact 渲染，两者的更新时机、事件和部分钩子的实现不同，单元测试通过不能说明生产构建也正确。`bun run smoke` 在 `bun run build` 之后运行，代码在 `web/smoke/`：`run.ts` 编译并启动合成账号的 `weflow serve --ui-dir web/dist`（与 `bun run dev` 共用 `scripts/account.ts`），先用中文的服务端、再用英文的服务端运行各项检查；`cdp.ts` 启动无头 Chrome，经 Chrome DevTools Protocol 操作页面，不依赖其他包；`checks.ts` 是各项检查，覆盖记录浏览（向上滚动加载更早的消息）、会话搜索和类型筛选、侧栏的收起和展开、颜色主题（含跟随系统）、图片预览的打开、翻页和关闭、朋友圈、微信支付、日历浮层、操作控制台的卡片和会话内搜索、手机宽度、同一浏览器开 8 个标签页和同一标签页 7 次离开再打开（[#799](https://github.com/334456777/WeFlow/issues/799)），以及英文界面。
+- 每项检查在新的标签页里打开网页，开始前清空 localStorage，检查完关闭它打开的所有标签页，所以各项检查互不影响。点击、滚轮、输入和按键由 CDP 发出真实的输入事件，点击前确认目标位置没有被其他元素挡住。
+- 冒烟测试只断言显示的文字和元素个数，不做像素对比。页面在检查期间出现控制台错误、未捕获的异常或加载失败，或打开地址后 15 秒内没有加载完时，检查同样失败；唯一允许的是「图片测试」中三个文件都没有的那张图片返回的 404。失败时打印还在等待回复的请求，并在 `target/web-smoke/` 留下截图，CI 把截图上传为 artifact。`bun run smoke <词>` 只运行名字含这个词的检查。
 - CI 中的检查见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#工作流)。
 - `bun run dev` 同时启动 Vite 和读合成账号的 `weflow serve`，`WEFLOW_DEV_ACCOUNT=bench` 改用规模接近真实的基准账号。
