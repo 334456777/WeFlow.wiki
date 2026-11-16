@@ -8,7 +8,7 @@
 
 **运行中的微信不影响结果。** 每次查询都在一致的快照上进行。微信在读取期间做 checkpoint 时，查询在新快照上重新执行，不会混合两个时间点的数据。
 
-**数据库与解码不依赖闭源组件。** 数据库层、WXGF 解码、朋友圈的 ISAAC-64 都是 Rust 实现，不加载 `wcdb_api`，也不需要 ffmpeg。部分平台的取钥仍使用内嵌的预编译辅助程序，列在[平台辅助程序](https://github.com/334456777/WeFlow/wiki/平台辅助程序)中。
+**数据库与解码不依赖闭源组件。** 数据库层、WXGF 解码、朋友圈的 ISAAC-64 都是 Rust 实现，不加载 `wcdb_api`，也不需要 ffmpeg。macOS 的 `key scan-image` 仍使用内嵌的 `image_scan_helper`，列在[平台辅助程序](https://github.com/334456777/WeFlow/wiki/平台辅助程序)中。
 
 **命令行与 HTTP 行为一致。** HTTP 路由由命令树生成，响应就是命令的 `--json` 输出。高频读取在服务进程内执行，有测试逐字节比较两者。
 
