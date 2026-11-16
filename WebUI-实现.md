@@ -37,9 +37,10 @@
 | `src/mock/` | 未连接服务时显示的示例记录 |
 | `src/styles/tokens.css` | 设计令牌 |
 | `src/app.css` | 各页面共用的样式；只属于一个页面的样式在该页面目录下的 CSS 文件里（见[设计语言](https://github.com/334456777/WeFlow/wiki/WebUI-实现#设计语言)） |
-| `plugins/` | Vite 插件：包体积上限、图标粗细、版本元数据 |
-| `scripts/` | 开发服务器、契约生成和兼容性检查、i18n 检查 |
+| `plugins/` | Vite 插件：包体积上限（`sizeBudget`）、`react` 指向 `preact/compat`（`reactAlias`）、图标粗细（`iconWeights`）、去掉图标的 `displayName`（`iconNames`）、`import()` 不带预加载（`plainImport`）、版本元数据（`webMeta`），见[性能](https://github.com/334456777/WeFlow/wiki/WebUI-实现#性能) |
+| `scripts/` | 开发服务器、启动读合成账号的 `weflow serve`（`account.ts`，开发服务器和冒烟测试共用）、契约生成和兼容性检查、i18n 检查 |
 | `contract/` | 契约快照和样本，由 weflow-cli 的测试生成 |
+| `test/`、`smoke/` | `bun test` 的测试 API 和 preload；生产构建的冒烟测试，见[测试](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试) |
 
 ## 页面结构
 

@@ -15,7 +15,6 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `--host`、`--port` | 监听地址，默认 `127.0.0.1:18108` |
 | `--api-token` | 访问令牌，也可用 `WEFLOW_HTTP_TOKEN` 或配置中的 `http_api_token` |
 | `--insight` | 同时运行 AI 见解引擎 |
-| `--image-auto-download` | 已删除；Windows x64 上默认开启原图自动下载，用 `serve_image_auto_download` 关闭 |
 | `--max-tasks` | 同时运行的 `POST` 任务数，默认 1 |
 | `--max-reads` | 同时运行的其他命令数，默认为 CPU 核数 |
 | `--max-media` | `/api/` 媒体路由同时解码的数量，默认为 CPU 核数 |
@@ -25,7 +24,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `--web-version` | 本次运行显示这个网页版本 |
 | `--api-only` | 只提供 API |
 
-这些选项也可以保存在配置文件中，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#serve-的保存设置)。
+这些选项也可以保存在配置文件中，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#serve-的保存设置)。原图自动下载没有命令行选项：Windows x64 上默认开启，配置 `serve_image_auto_download` 为 `false` 时关闭。
 
 启动提示是 stderr 上的事件，带 `--json` 时为一行 JSON（`server_started`），字段见[命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#stderr-上的事件)。
 
@@ -72,7 +71,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 会写微信数据库的命令也有路由，配置好账号后返回 `501`，错误码为 `unsupported`：`PATCH /chat/update-message`、`DELETE /chat/delete-message`、`POST /chat/mark-read`、`GET /chat/anti-revoke/check`、`PUT` 和 `DELETE` 的 `/chat/anti-revoke/install|uninstall`、`sns block-delete`、`DELETE /sns/delete`。
 
-`chat anti-revoke` 的 `install`、`uninstall`、`check` 不带会话时都返回空结果，带会话时返回 `501`；三者在 `/openapi.json` 中都标记为被拒绝（`x-weflow-refused`，没有 `200` 回复），WebUI 的命令控制台也不运行它们（`check` 自 [#644](https://github.com/334456777/WeFlow/issues/644) 起）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
+`chat anti-revoke` 的 `install`、`uninstall`、`check` 不带会话时都返回空结果，带会话时返回 `501`；三者在 `/openapi.json` 中都标记为被拒绝（`x-weflow-refused`，没有 `200` 回复），WebUI 的命令控制台也不运行它们（[#644](https://github.com/334456777/WeFlow/issues/644)）。`GET /chat/anti-revoke/sessions` 列出可以安装防撤回的会话，是普通读取。
 
 ### 参数
 
@@ -144,7 +143,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 | `chat messages`，50 条消息 | 126 KB，3.5 ms | 18 KB，5.1 ms | 87 KB | 15 KB，4.9 ms |
 | `chat contacts`，全部 | 538 KB，6.1 ms | 119 KB，10.7 ms | 154 KB | 71 KB，7.4 ms |
 
-表中的 `fields` 是测量时聊天窗口和联系人列表所取的键。现在网页读消息时带 `parsed=true`，用 `fields` 只取显示需要的键，列表见 [`messages.ts`](https://github.com/334456777/WeFlow/blob/main/web/src/api/messages.ts) 的 `MESSAGE_KEYS`；联系人带 `parsed=true` 读取，不带 `fields`。`chat contacts` 不分页，由网页自己搜索和排序。
+表中的 `fields` 是测量时聊天窗口和联系人列表所取的键。网页读消息时带 `parsed=true`，用 `fields` 只取显示需要的键，列表见 [`messages.ts`](https://github.com/334456777/WeFlow/blob/main/web/src/api/messages.ts) 的 `MESSAGE_KEYS`；联系人带 `parsed=true` 读取，不带 `fields`。`chat contacts` 不分页，由网页自己搜索和排序。
 
 ## 返回文件
 
