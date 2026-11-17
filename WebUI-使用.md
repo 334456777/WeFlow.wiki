@@ -14,7 +14,7 @@
 |---|---|---|
 | 数据库目录 | `db detect`、`db wxid` | 自动查找数据目录，也可以手动填写文件夹，然后列出其中的账号 |
 | 数据库密钥 | `key db --save` | 作为后台任务运行，需要重新登录微信，可以取消；也可以手动填写 64 位十六进制的密钥 |
-| 图片密钥 | `key image --save` | 只有服务端在 Windows 上时能在网页上获取；macOS 上提示在终端运行 `key scan-image`，其他平台提示先跳过。在终端取得密钥的方法见[图片密钥](https://github.com/334456777/WeFlow/wiki/密钥获取#图片密钥) |
+| 图片密钥 | `key image --save`（Windows、Linux）、`key image-mem --save`（macOS） | macOS 上从正在运行的微信内存里查找，需要先登录微信并打开几张图片；只取得 AES 密钥、没有取得 XOR 密钥时提示打开几张图片后重试。其他平台提示先跳过。各命令的细节见[图片密钥](https://github.com/334456777/WeFlow/wiki/密钥获取#图片密钥) |
 | 验证 | `db test` | 确认数据库可以打开，失败时说明原因和要回到哪一步 |
 
 密钥只在服务端处理，不经过浏览器。取得密钥的前提和排障见[密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取)。
