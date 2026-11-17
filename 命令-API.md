@@ -38,6 +38,8 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 没有配置令牌时，`serve` 每次启动生成一个，显示在启动提示中（带 `--json` 时为 `generatedToken`）。设置 `http_api_token` 或传入 `--api-token` 可以固定令牌。
 
+令牌按 `--api-token`、`WEFLOW_HTTP_TOKEN`、`http_api_token` 的顺序取用，首尾空白不计。去掉空白后为空的值视为没有给出，继续取下一个来源，都没有时生成一个。因此 compose 文件里声明了但没有赋值的 `WEFLOW_HTTP_TOKEN` 不会让服务以空令牌运行。服务端令牌为空时拒绝所有请求，值为空的 `access_token` 不能通过鉴权（[#808](https://github.com/334456777/WeFlow/issues/808)）。
+
 监听回环地址时（默认如此），服务端还检查每个请求的 `Host` 头，`/health` 也不例外：只响应 `localhost` 和回环地址，端口不限，其他名称返回 `403`，错误码为 `invalid_host`，以防止网页把自己的域名解析到 `127.0.0.1` 后访问 API（DNS rebinding）。用 `--host` 监听其他地址时不做这项检查。
 
 跨源请求只放行本机的网页：`Origin` 的主机名是 `localhost`、`127.0.0.1` 或 `[::1]` 时（端口不限），响应才带 `Access-Control-Allow-Origin` 等头，并暴露 `X-WeFlow-Exit-Code`、`X-WeFlow-Error-Code`、`Location`、`Retry-After`、`Server-Timing`。预检请求 `OPTIONS` 不需要令牌，返回 `204`。其他来源的网页无法读取响应，命令行工具和脚本不受影响。
