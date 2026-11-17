@@ -373,4 +373,4 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 连上后先发 `event: hello`，数据就是 `/health` 的响应，之后每 15 秒发一次 `event: heartbeat`，数据为 `{"data": "…"}`。心跳是事件而不是注释行，网页才能收到。
 - 37.5 秒（两个半心跳间隔）内没有任何事件，说明连接处于半开状态；这种情况无法仅凭连接关闭检测到。
 - `/api/push/messages` 发送同样的 `hello` 和心跳，订阅它的客户端不需要第二条流。
-- 服务端因 Ctrl+C 停止时，两种流最后都发送 `event: bye`（数据为 `{"reason": "stopped"}`），客户端据此区分正常停止和连接断开。
+- 服务端收到停止请求时，两种流最后都发送 `event: bye`（数据为 `{"reason": "stopped"}`），客户端据此区分正常停止和连接断开。停止请求包括 Ctrl+C，Unix 上的 SIGTERM（`systemctl stop`、`docker stop`、`kill`）和 SIGHUP，以及 Windows 上的 Ctrl+Break、关闭控制台窗口、注销和关机，见[停止](https://github.com/334456777/WeFlow/wiki/服务端实现#停止)。
