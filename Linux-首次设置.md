@@ -57,7 +57,7 @@ sudo weflow key db --save
 weflow key image --save
 ```
 
-这一步不需要 root，以本人身份运行：命令读取 `~/.xwechat/net*/kvcomm` 中的缓存文件名推导密钥，再用账号的缩略图验证，只保存验证通过的一组。用 sudo 运行时，这个命令仍到 root 的主目录查找 `kvcomm`（[#861](https://github.com/334456777/WeFlow/issues/861)），会报找不到 `kvcomm` 目录。
+这一步不需要 root，以本人身份运行：命令读取 `~/.xwechat/net*/kvcomm` 中的缓存文件名推导密钥，再用账号的缩略图验证，只保存验证通过的一组。用 sudo 运行时同样到本人的主目录查找 `kvcomm`，结果相同。
 
 `key image-mem`（扫描微信内存）在 Linux 微信 4.1.13.26 上得不到图片密钥，因为这个版本的微信不把图片密钥留在进程内存中，见[验证范围](https://github.com/334456777/WeFlow/wiki/密钥获取#验证范围)。
 
