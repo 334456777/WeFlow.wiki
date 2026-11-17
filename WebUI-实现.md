@@ -30,7 +30,7 @@
 | `src/backup/` | 数据库备份（[#212](https://github.com/334456777/WeFlow/issues/212)） |
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
-| `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
+| `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条（及滚动区两端的渐隐）、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
 | `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
 | `src/TokenForm.tsx`、`files.ts`、`zip.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载；把 .xlsx 的各个文件打成 zip |
 | `src/i18n/` | 界面语言 |
@@ -146,7 +146,7 @@
   | 浮层与对话框 | `--float-`、`--dialog-` | — | 弹出层、提示条、拖动中的卡片；遮罩上的预览、设置向导、手机导航面板 |
   | 手机标签栏 | `--tab-bar-` | — | 手机底部的标签栏 |
 
-  另有页面背景 `--page-bg`（可以是图片，报告导出的画布也用它）和滚动区两端渐隐的颜色 `--fade-color`。
+  另有页面背景 `--page-bg`（可以是图片，报告导出的画布也用它）和滚动区两端渐隐所用的底色 `--fade-bg`（见下文「滚动渐隐」）。
 - 新拟态是默认皮肤，样式表是 `styles/neumorphism.css`，在 `tokens` 层，`main.tsx` 紧接着 `tokens.css` 导入。它给出全部颜色、原始令牌和角色，其他皮肤只覆盖要改的令牌，没有覆盖的沿用新拟态的值。静止时没有底色的元素在其他状态也不加底色，角色的 `-bg` 只作用于静止时就有底色的元素；新拟态里列表行选中时的底色是 `transparent`。`styles/roles.test.ts` 检查三点：原始令牌只出现在皮肤的样式表里；样式表和脚本读取的变量都有定义（样式表里声明或脚本里设置），拼错的角色名会在这里报出；皮肤给出的角色都有地方使用。
 - 皮肤维度（[#830](https://github.com/334456777/WeFlow/issues/830)）：皮肤与浅色、深色分开选择，当前皮肤是 `<html>` 的 `data-skin`，选择保存在浏览器的 `localStorage`（`weflow.skin`，与主题的 `weflow.theme` 分开），由 `src/skin.ts` 维护。
   - 登记与加载：可选的皮肤登记在 `skin.ts` 的 `SKINS`，默认皮肤排在第一个。其他皮肤的样式表是 `styles/skins/<id>.css`，全部规则在 `skin` 层里、写在 `:root[data-skin='<id>']` 下（`styles/layers.test.ts` 检查），只在选中时生效。它用 `import('…css?inline')` 取成 CSS 文本：打包后是一个只含字符串的脚本 chunk，第一次选中时下载，放进页面的 `<style>`。这样构建对 `import()` 不预加载任何东西的约定（`plugins/plainImport.ts`）仍然成立。样式表取不到时显示默认皮肤，下次再试；先后选了两个皮肤时，以后选的为准。
@@ -158,6 +158,7 @@
 - 层叠层（[#827](https://github.com/334456777/WeFlow/issues/827)）：样式表分在五个 `@layer` 里，从低到高是 `tokens`（`styles/tokens.css` 和默认皮肤 `styles/neumorphism.css`）、`app`（`app.css`）、`pages`（各页面的样式表）、`roles`（交互角色各状态的样子，`styles/roles.css`，见下一条）和 `skin`（皮肤，[#784](https://github.com/334456777/WeFlow/issues/784)）。层与层之间只比先后、不比优先级：作用于同一元素、同一属性时，页面规则不论选择器长短都胜过共用规则，角色的状态胜过这两者，皮肤的规则又胜过前面所有的层；同一层里仍按优先级和先后比较。所以页面规则只写页面自己的类名，不需要在选择器里加上共用的类名来提高优先级（[#737](https://github.com/334456777/WeFlow/issues/737)）；反过来，共用规则（包括窄屏的媒体查询和减少动画的规则）也盖不过页面规则，页面元素在某种状态、宽度或减少动画时要变的样式写在页面自己的样式表里。`!important` 的声明按相反的顺序比较，前面的层胜出。层的顺序在第一次出现时确定，所以写在 `tokens.css` 开头，`main.tsx` 最先导入 `tokens.css`；每个样式表的全部规则都包在所属的层里，不在任何层里的规则会胜过所有层。`styles/layers.test.ts` 检查这几点。报告导出（`reports/reportFiles.ts`）复制页面的样式表时层一并复制，导出自己追加的少量规则不在层里，胜过页面的规则。
 - 交互状态（[#829](https://github.com/334456777/WeFlow/issues/829)）：按钮、控件、可选的项、列表行和勾选框，在静止、悬停、选中或打开、按住、禁用时的阴影、底色和选中时的文字颜色，以及过渡和按下的缩小，都写在 `styles/roles.css`（`roles` 层），每个角色只写一处。
   - 选择器都包在 `:where()` 里，没有权重，同一角色里后写的状态胜出，顺序依次是静止、悬停、选中或打开、按住、禁用。选中的行在悬停时保持选中的样子；按住时不论是否选中都一样；禁用时没有悬停和按下。
+  - 各状态给出的是这个状态的底色 `--face` 和阴影 `--lift`，再由一条规则画成元素的 `background`、`box-shadow`；皮肤有外形层时改由外形层画（见下文「外形层」）。两个变量用 `@property` 注册为不继承，嵌套在角色里的角色不会取到外层的值。按钮、控件和可选的项静止时就有底色，列表行只在选中时有。
   - 成员：`.primary-button`、`.secondary-button`、`.icon-button`、`.chip`、`.nav-item`、`.conversation-row` 本身就是对应的角色；页面里的元素用类名加入：
     - `as-button`：导出按钮旁的按钮、「回到最新消息」；
     - `as-control`：预览的翻页和「原图」、资源的格子、群选择；
@@ -168,11 +169,24 @@
     - `press-on-hover`：悬停时已显示按下的样子，按住时显示打开时按住的样子；
     - `in-well`：凹陷区域里的行，悬停和选中时显示为控件，不往凹陷里沉；
     - 日历的范围里的日子显示悬停的样子。
-  - 有悬停凹陷（`HoverTrack`）的列表里，行在悬停和按住时保持静止的样子，由凹陷显示。
+  - 有悬停凹陷（`HoverTrack`）的列表里，行在悬停时取 `--row-shadow-tracked`，凹陷显示按下时取 `--row-shadow-tracked-pressed`；新拟态里两者都是静止的样子，悬停和按下由凹陷显示。悬停指示由皮肤决定：`--row-hover-track` 是凹陷的 `display`，皮肤设为 `none` 并把这两个令牌设为行自己悬停和按下的样子，就由各行自己显示悬停。
   - 分段控件的选项、日期框、聊天里的照片和文件只共用按下缩小那条规则；分段控件的滑块、开关的旋钮和自绘滚动条是单个组件，状态写在 `app.css` 自己的规则里。
   - 按下的缩小用 `scale` 属性，不占用 `transform`。
   - 元素之间的差别用变量表达：`--press` 是按住时的缩放，日历和设置向导的选项是 `--press-scale-sm`；`--transition` 是元素完整的过渡列表，用于除角色的过渡外还有其他变化的元素（导出按钮旁的按钮展开、淡入）。
   - 因为 `roles` 层高于页面，页面和 `app.css` 只写这些元素的布局和文字（悬停时的文字颜色、选中时的粗细）。写在页面里的阴影、底色或过渡会被 `roles` 层盖掉，不会生效。
+- 外形层（[#831](https://github.com/334456777/WeFlow/issues/831)）：皮肤可以把按钮、控件、可选的项和列表行画成任意外形（如贴纸的锯齿边、随机角度、贴着外形的投影）。默认皮肤不用，界面不变。
+  - 开启：`skin.ts` 里登记皮肤时写 `shapes: true`，这个皮肤生效时 `<html>` 带 `data-shapes`，`styles/roles.css` 里外形层的规则只在它下面生效。
+  - 画法：这四种角色的底色和阴影（`--face`、`--lift`）改画在元素的 `::before` 上。`::before` 铺满元素、`z-index` 为 -1，元素设 `isolation: isolate`，所以它在元素的内容之下。`clip-path` 和 `mask` 会把元素自己的焦点框和阴影一起裁掉，`filter` 在裁剪之前应用、同样会被裁掉，所以裁剪只加在 `::before` 上，元素本身不被裁剪，焦点框始终完整。投影用元素上的 `filter: drop-shadow()`：它沿元素全部内容（包括被裁剪的 `::before`）的轮廓投出，文字的投影被不透明的外形挡住。
+  - 令牌：每种角色一组，新拟态全为空。`-clip` 是外形（`::before` 的 `clip-path`），`-stroke` 是描边（`::before` 的 `border`），`-tilt` 是最大倾斜角（元素按自己的种子在正负之间取一个角度，设为 `rotate`），`-drop` 是元素的 `filter`。底色和背景图仍由角色的 `-bg` 令牌给出，它们本来就是 `background` 的完整取值。
+  - 定位：`::before` 需要元素是定位元素。外形层开启时，`app.css`（`app` 层，低于页面）把这些元素设为 `position: relative`，页面把元素设为 `absolute`、`fixed`、`sticky` 的规则仍然胜出。元素带有 `rotate` 后，会成为其中 `fixed` 后代的包含块，给有外形的皮肤设计页面时要注意。
+  - 伪元素的占用：角色元素的 `::before` 留给外形层，页面不使用。会话行的选中条在 `::after`；日历里今天的横条和有消息的圆点画在日期数字（`span`）的 `::before`、`::after` 上，相对日期格定位。加粗占位的副本（`.steady-label::after`）和开关的旋钮（`.toggle span::after`）在子元素上，不受影响。
+  - 种子：外形层开启时每个元素有一个 `--seed`，取值在 0 到 1 之间，同一个元素每次渲染、悬停时都不变，供倾斜和皮肤自己的规则让相邻的元素各不相同。它由元素在兄弟中的位置按 3、5、7 三个互质的数取模得出（`:nth-child`，105 个位置才重复一次，相邻元素的种子相差约 0.68），再加上祖先给出的 `--key-seed`。虚拟列表的行在滚动时会复用给别的条目，位置随之变化，所以 `VirtualList` 按条目的键（FNV-1a 散列）给每行 `--key-seed`，行里元素的种子随条目而不随位置。读取其他变量的自定义属性在声明它的元素上求值，皮肤在 `:root` 的令牌里写 `var(--seed)` 取到的是根元素的值；要按元素取随机值时，皮肤在自己针对元素的规则里使用 `--seed`。
+  - `HoverTrack` 不假定圆角：凹陷取所在行的圆角、`clip-path`（元素自己的，没有时取其外形层的）和 `rotate`。
+- 滚动渐隐（[#194](https://github.com/334456777/WeFlow/issues/194)、[#831](https://github.com/334456777/WeFlow/issues/831)）：滚动区还能往上或往下滚时，那一端渐隐。`Scrollbar` 在滚动区上放一个同尺寸的框，照搬滚动区计算后的圆角和 `clip-path`；框里上下各一条 28px 的带子，用 `--fade-bg` 填充，由带子自己的 `mask-image` 做出先快后慢的渐隐，带子以透明度淡入淡出。
+  - `--fade-bg` 是滚动区下面的东西：页面或面板。皮肤的页面或面板是图片时，这里给同一张图片，两边都用 `background-attachment: fixed` 对齐视口；写在容器（面板、控制台）上时对其中的滚动区生效。
+  - 带子放在一个上下各外扩 2px、四边有 2px 透明边框的框里，框的内边距盒正好是滚动区去掉两侧各 2px，内圆角是滚动区的圆角向内 2px：两侧留出凹框的边，圆角与凹框同心。
+  - 遮罩加在带子上，不加在滚动区的内容上：滚动区本身带 `mask-image` 时，Chrome 不再预先加载区内尚未进入视口的懒加载图片。
+  - 页面上有带 `mask-image` 的元素时，Chrome 把按住缩小的控件留在合成层里，按住期间它的文字从亚像素抗锯齿变为灰度抗锯齿；高分屏本来就使用灰度抗锯齿。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
 - 过渡短而不回弹（[#780](https://github.com/334456777/WeFlow/issues/780)）：动画只用于表现状态的变化，不让用户等待动画结束。控件在 120ms 内到位；悬停凹陷的移动速度足以跟上指针，点击总是落在当前显示凹陷的那一行上。
 
