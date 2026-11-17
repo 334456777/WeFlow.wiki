@@ -161,10 +161,11 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 其他命令返回 `400`：它们输出目录或多个文件，或者根本不写文件。
 
-- 可以不传 `out`，命令要求必填时也一样。服务端写到缓存目录下的 `serve-files/<请求 id>/`，并自行命名文件。
+- 可以不传 `out`，命令要求必填时也一样。服务端写到缓存目录下的 `serve-files/<服务 id>/<请求 id>/`，并自行命名文件。
 - 成功时返回 `200`，`Content-Type: multipart/form-data`，分两部分：`result` 是 JSON，`file` 是文件内容。文件名写在 `filename` 和 `filename*`（RFC 5987）中，文件边读边发。浏览器用 `await (await fetch(url, init)).formData()` 取得两部分。
 - 失败时不带文件，返回普通的 JSON 错误。
-- `serve-files/` 在 `serve` 启动时清空，并纳入 `cache list` / `cache clear --api`。
+- 服务端为请求建的文件夹，在文件发送完毕或客户端断开后删除；命令失败时立即删除。异步作业的文件留到作业被忘记、或被挤出最近 100 个已结束的作业时，见[异步作业](https://github.com/334456777/WeFlow/wiki/命令-API#异步作业)。指定了 `out` 的文件不删除。
+- 每个运行中的 `serve` 在 `serve-files/` 下有自己的文件夹 `<服务 id>/`，并独占锁住旁边的 `<服务 id>.lock`，锁随进程结束而释放（[#815](https://github.com/334456777/WeFlow/issues/815)）。`serve` 启动时和 `cache clear --api` 只删除没有被锁住的文件夹，因此同一个 `WEFLOW_HOME` 上的另一个 `serve` 不会删掉正在使用的文件。`serve` 正常退出时删除自己的文件夹；被强行结束时留下的，由下一次启动的 `serve` 删除。
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18108/export/sessions?return=file"
