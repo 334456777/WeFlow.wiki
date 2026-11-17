@@ -48,6 +48,10 @@
 
 状态放在用到它的地方：页面的筛选和选择放在页面的 hook 里；几个页面共用的（会话列表、任务、配置档案）放在 App，通过 `Shell` 交给它们；只有一个组件用到的放在那个组件里。一个页面只能通过 App 打开另一个页面（`chatWith`、`openInChat`）。读取数据的 hook 都以 `(enabled, scope)` 调用。
 
+### 外部链接
+
+链接卡片、公众号文章和朋友圈分享的地址来自聊天记录和朋友圈的 XML，不是 WeFlow 生成的。这些地址经 `src/links.ts` 的 `safeUrl` 检查，只有 `http:` 和 `https:` 地址显示为链接，在新标签页打开并带 `rel="noopener noreferrer"`；`javascript:`、`file:` 和唤起本机程序的自定义协议显示为同样的卡片，但不能点击（[#818](https://github.com/334456777/WeFlow/issues/818)）。发布的构建由 Preact 渲染，它不拦截 `javascript:` 地址，所以检查必须在交给 `href` 之前完成。服务端另外给网页加了内容安全策略，见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)。
+
 ## 请求与状态
 
 `src/api/client.ts` 是所有调用的入口，`call` 返回 `data` 或抛出 `ApiError`（含状态码、错误码和 `details`）。能走 `/api/` 的读取都走进程内路由（[#413](https://github.com/334456777/WeFlow/issues/413)）。`chat detail --extra` 要起子进程，逐个执行（[#200](https://github.com/334456777/WeFlow/issues/200)）；`backup inspect` 和 `web list` 没有 `/api/` 路由，同样走子进程。图片、语音和视频用媒体元素直接请求，令牌放在 `access_token` 查询参数中。
@@ -150,7 +154,7 @@
 - Bun 在同一个进程中运行所有测试文件，所以测试结束时不能留下改过的全局状态：在 `afterEach` 中调用 `vi.unstubAllGlobals()`、`vi.useRealTimers()` 和 `cleanup()`。
 - `src/api/contract.test.ts` 把 weflow-cli 生成的 `contract/samples.json` 交给网页自己的代码，验证读取和显示，见[类型化契约](https://github.com/334456777/WeFlow/wiki/服务端实现#类型化契约)。
 - `src/requests.test.tsx` 固定了常用流程的请求，包括迟到回复的情况；这些请求列表有变化时，要在 PR 中说明。
-- 冒烟测试（[#789](https://github.com/334456777/WeFlow/issues/789)）检查发布出去的网页。`bun test` 用 React 渲染，生产构建由 Preact 渲染，两者的更新时机、事件和部分钩子的实现不同，单元测试通过不能说明生产构建也正确。`bun run smoke` 在 `bun run build` 之后运行，代码在 `web/smoke/`：`run.ts` 编译并启动合成账号的 `weflow serve --ui-dir web/dist`（与 `bun run dev` 共用 `scripts/account.ts`），先用中文的服务端、再用英文的服务端运行各项检查；`cdp.ts` 启动无头 Chrome，经 Chrome DevTools Protocol 操作页面，不依赖其他包；`checks.ts` 是各项检查，覆盖记录浏览（向上滚动加载更早的消息）、会话搜索和类型筛选、侧栏的收起和展开、颜色主题（含跟随系统）、图片预览的打开、翻页和关闭、朋友圈、微信支付、日历浮层、操作控制台的卡片和会话内搜索、手机宽度、同一浏览器开 8 个标签页和同一标签页 7 次离开再打开（[#799](https://github.com/334456777/WeFlow/issues/799)），以及英文界面。
+- 冒烟测试（[#789](https://github.com/334456777/WeFlow/issues/789)）检查发布出去的网页。`bun test` 用 React 渲染，生产构建由 Preact 渲染，两者的更新时机、事件和部分钩子的实现不同，单元测试通过不能说明生产构建也正确。`bun run smoke` 在 `bun run build` 之后运行，代码在 `web/smoke/`：`run.ts` 编译并启动合成账号的 `weflow serve --ui-dir web/dist`（与 `bun run dev` 共用 `scripts/account.ts`），先用中文的服务端、再用英文的服务端运行各项检查；`cdp.ts` 启动无头 Chrome，经 Chrome DevTools Protocol 操作页面，不依赖其他包；`checks.ts` 是各项检查，覆盖记录浏览（向上滚动加载更早的消息）、会话搜索和类型筛选、侧栏的收起和展开、颜色主题（含跟随系统）、图片预览的打开、翻页和关闭、朋友圈、微信支付、日历浮层、操作控制台的卡片和会话内搜索、链接卡片与内容安全策略（「周舟」的会话最后是一张网页链接卡片和一张 `javascript:` 地址的卡片，后者不能是链接）、手机宽度、同一浏览器开 8 个标签页和同一标签页 7 次离开再打开（[#799](https://github.com/334456777/WeFlow/issues/799)），以及英文界面。
 - 每项检查在新的标签页里打开网页，开始前清空 localStorage，检查完关闭它打开的所有标签页，所以各项检查互不影响。点击、滚轮、输入和按键由 CDP 发出真实的输入事件，点击前确认目标位置没有被其他元素挡住。
 - 冒烟测试只断言显示的文字和元素个数，不做像素对比。页面在检查期间出现控制台错误、未捕获的异常或加载失败，或打开地址后 15 秒内没有加载完时，检查同样失败；唯一允许的是「图片测试」中三个文件都没有的那张图片返回的 404。失败时打印还在等待回复的请求，并在 `target/web-smoke/` 留下截图，CI 把截图上传为 artifact。`bun run smoke <词>` 只运行名字含这个词的检查。
 - CI 中的检查见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#工作流)。

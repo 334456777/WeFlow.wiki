@@ -32,7 +32,23 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 网页的文件不需要令牌，但 `Host` 检查照样进行，只响应 `GET` 和 `HEAD`。
 
-构建出的资源（`/ui/assets/`，文件名随内容变化）长期缓存。`index.html` 等文件带 `Cache-Control: no-cache`，所以新版本立刻生效。所有文件带 `X-Content-Type-Options: nosniff`，网页还带 `Referrer-Policy: no-referrer`。
+构建出的资源（`/ui/assets/`，文件名随内容变化）长期缓存。`index.html` 等文件带 `Cache-Control: no-cache`，所以新版本立刻生效。所有文件带 `X-Content-Type-Options: nosniff`，网页还带 `Referrer-Policy: no-referrer`、`X-Frame-Options: DENY` 和下面的 `Content-Security-Policy`（[#818](https://github.com/334456777/WeFlow/issues/818)）。
+
+网页持有命令 API 的令牌，页面中一旦执行了别人的脚本，就等于能运行任意 `weflow` 命令，所以内容安全策略只放行网页自己的脚本：
+
+| 指令 | 取值 | 原因 |
+|---|---|---|
+| `default-src` | `'self'` | 其余资源只从本服务取得 |
+| `script-src` | `'self'` 和 `index.html` 中内联脚本的 `sha256` 哈希 | 内联脚本是首次绘制前设定颜色主题的那一段；哈希由服务端在发送 `index.html` 时按文件内容计算，任何版本的网页都适用 |
+| `style-src` | `'self' 'unsafe-inline'` | 渲染器会写 `style` 属性；图片可以来自任何站点，样式能带出的信息不超过图片 |
+| `img-src` | `'self' data: blob: http: https:` | 头像、表情、链接封面直接从微信的服务器加载，其中不少是 `http:` 地址 |
+| `media-src` | `'self' data: blob:` | 语音和视频经由 `/api/` |
+| `connect-src` | `'self'` | 网页只与本服务通信 |
+| `object-src`、`base-uri` | `'none'` | |
+| `form-action` | `'self'` | |
+| `frame-ancestors` | `'none'` | 其他站点不能把网页嵌入框架 |
+
+`bun run dev` 的网页由 Vite 提供，不带这些响应头。
 
 ## 网页的版本
 
