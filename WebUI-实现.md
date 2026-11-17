@@ -35,7 +35,8 @@
 | `src/TokenForm.tsx`、`files.ts`、`zip.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载；把 .xlsx 的各个文件打成 zip |
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
-| `src/styles/tokens.css` | 设计令牌 |
+| `src/styles/tokens.css` | 各皮肤共用的设计令牌 |
+| `src/styles/neumorphism.css` | 默认皮肤（新拟态）：颜色、原始令牌和角色令牌 |
 | `src/app.css` | 各页面共用的样式；只属于一个页面的样式在该页面目录下的 CSS 文件里（见[设计语言](https://github.com/334456777/WeFlow/wiki/WebUI-实现#设计语言)） |
 | `plugins/` | Vite 插件：包体积上限（`sizeBudget`）、`react` 指向 `preact/compat`（`reactAlias`）、图标粗细（`iconWeights`）、去掉图标的 `displayName`（`iconNames`）、`import()` 不带预加载（`plainImport`）、版本元数据（`webMeta`），见[性能](https://github.com/334456777/WeFlow/wiki/WebUI-实现#性能) |
 | `scripts/` | 开发服务器、启动读合成账号的 `weflow serve`（`account.ts`，开发服务器和冒烟测试共用）、契约生成和兼容性检查、i18n 检查 |
@@ -119,11 +120,36 @@
 
 ## 设计语言
 
-界面使用新拟态（Neumorphism）风格（[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：表面同色，靠凸起和凹陷的阴影区分层次。
+界面的颜色、底色和阴影由皮肤给出（[#784](https://github.com/334456777/WeFlow/issues/784)）。默认皮肤是新拟态（Neumorphism，[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：所有表面与页面同为中性灰，靠凸起和凹陷的阴影区分层次，选中只靠深浅和加粗表达，不用颜色。
 
-- 字号、控件高度、圆角等写成设计令牌，集中在 `styles/tokens.css`（[#192](https://github.com/334456777/WeFlow/issues/192)）。
+- 令牌分三种（[#192](https://github.com/334456777/WeFlow/issues/192)、[#828](https://github.com/334456777/WeFlow/issues/828)）：
+  - 各皮肤共用的令牌：字号、控件高度、圆角、间距、布局、时长和缓动，在 `styles/tokens.css`。
+  - 皮肤的颜色和原始令牌。颜色是文字（`--fg`、`--fg-muted`、`--fg-subtle`）、焦点框、对话框下的遮罩、状态色，以及给用颜色表达选中的皮肤留的强调色 `--accent` 和其上的文字色 `--on-accent`。原始令牌以皮肤名为前缀，只在该皮肤自己的样式表里使用；新拟态的是 `--neu-*`：表面色、光影的颜色和由它们组成的凸起、凹陷、按下、浮起等表面。
+  - 角色令牌：按控件的用途命名，状态写成后缀，页面只用这一种。后缀 `-bg`、`-fg`、`-shadow` 分别是背景、文字和阴影；状态有静止（无后缀）、`-hover`、`-pressed`（按住）、`-selected`/`-on`/`-marked`/`-own`（在同组中与众不同的那个：选中、打开、标记、自己的）和 `-disabled`。同一皮肤里一个角色各状态的阴影层数相同，状态之间的过渡因此连续；`--shadow-none` 是同样层数的「无阴影」。
+
+  | 角色 | 前缀 | 状态 | 用在 |
+  |---|---|---|---|
+  | 主要按钮 | `--button-` | hover、pressed、disabled | 主要按钮、导出按钮展开的按钮、聊天里「回到最新」 |
+  | 次要按钮与图标按钮 | `--control-` | hover、pressed、disabled、on、on-pressed | 次要按钮、图标按钮、预览的翻页和「原图」、资源页的格子、群聊分析的群选择、命令列表中悬停和选中的命令 |
+  | 可选的项 | `--option-` | hover、pressed、disabled、selected | 芯片、设置向导的选项、手机导航面板里的页 |
+  | 导航与列表行 | `--row-` | hover、pressed、selected | 侧栏导航、会话行、搜索结果、媒体项、成员行、公众号文章、日历的日和年月、手机标签栏、设置向导的步骤、悬停凹陷 |
+  | 输入框 | `--field-` | — | 搜索框、令牌、日期、命令参数 |
+  | 勾选框 | `--check-` | pressed、on | 勾选框、任务完成的步骤 |
+  | 开关与分段控件 | `--track-`、`--thumb-` | pressed | 轨道（包括进度条）和在其中滑动的滑块 |
+  | 滚动条 | `--scrollbar-` | pressed | 页面自绘滚动条的滑块 |
+  | 面板 | `--panel-` | — | 布局的面板、操作控制台的卡片、年度报告的开头 |
+  | 卡片 | `--card-` | marked | 朋友圈、支付记录、设置分组、排行、账号（当前的标记）、足迹（提到我的标记） |
+  | 消息气泡 | `--bubble-` | own、own-pressed | 消息、图片的框、双人报告里的对话 |
+  | 凹陷的区域 | `--well-` | shallow | 消息区、图表、命令列表、预览的图片区；shallow 是引用 |
+  | 骨架屏 | `--skeleton-` | — | 加载占位和扫过的光 |
+  | 徽标与标签 | `--badge-`、`--tag-` | — | 未读数、播放按钮、头像首字、设置分类的图标；联系人标签 |
+  | 浮层与对话框 | `--float-`、`--dialog-` | — | 弹出层、提示条、拖动中的卡片；遮罩上的预览、设置向导、手机导航面板 |
+  | 手机标签栏 | `--tab-bar-` | — | 手机底部的标签栏 |
+
+  另有页面背景 `--page-bg`（可以是图片，报告导出的画布也用它）和滚动区两端渐隐的颜色 `--fade-color`。
+- 新拟态是默认皮肤，样式表是 `styles/neumorphism.css`，在 `tokens` 层，`main.tsx` 紧接着 `tokens.css` 导入。它给出全部颜色、原始令牌和角色，其他皮肤只覆盖要改的令牌，没有覆盖的沿用新拟态的值。静止时没有底色的元素在其他状态也不加底色，角色的 `-bg` 只作用于静止时就有底色的元素；新拟态里列表行选中时的底色是 `transparent`。`styles/roles.test.ts` 检查三点：原始令牌只出现在皮肤的样式表里；样式表和脚本读取的变量都有定义（样式表里声明或脚本里设置），拼错的角色名会在这里报出；皮肤给出的角色都有地方使用。
 - 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名（`:is()`、`:has()` 里的不算），才放进页面的样式表。
-- 层叠层（[#827](https://github.com/334456777/WeFlow/issues/827)）：样式表分在四个 `@layer` 里，从低到高是 `tokens`（`styles/tokens.css`）、`app`（`app.css`）、`pages`（各页面的样式表）和 `skin`（皮肤，[#784](https://github.com/334456777/WeFlow/issues/784)）。层与层之间只比先后、不比优先级：作用于同一元素、同一属性时，页面规则不论选择器长短都胜过共用规则，皮肤的规则又胜过两者；同一层里仍按优先级和先后比较。所以页面规则只写页面自己的类名，不需要在选择器里加上共用的类名来提高优先级（[#737](https://github.com/334456777/WeFlow/issues/737)）；反过来，共用规则（包括窄屏的媒体查询和减少动画的规则）也盖不过页面规则，页面元素在某种状态、宽度或减少动画时要变的样式写在页面自己的样式表里。`!important` 的声明按相反的顺序比较，前面的层胜出。层的顺序在第一次出现时确定，所以写在 `tokens.css` 开头，`main.tsx` 最先导入 `tokens.css`；每个样式表的全部规则都包在所属的层里，不在任何层里的规则会胜过所有层。`styles/layers.test.ts` 检查这几点。报告导出（`reports/reportFiles.ts`）复制页面的样式表时层一并复制，导出自己追加的少量规则不在层里，胜过页面的规则。
+- 层叠层（[#827](https://github.com/334456777/WeFlow/issues/827)）：样式表分在四个 `@layer` 里，从低到高是 `tokens`（`styles/tokens.css` 和默认皮肤 `styles/neumorphism.css`）、`app`（`app.css`）、`pages`（各页面的样式表）和 `skin`（皮肤，[#784](https://github.com/334456777/WeFlow/issues/784)）。层与层之间只比先后、不比优先级：作用于同一元素、同一属性时，页面规则不论选择器长短都胜过共用规则，皮肤的规则又胜过两者；同一层里仍按优先级和先后比较。所以页面规则只写页面自己的类名，不需要在选择器里加上共用的类名来提高优先级（[#737](https://github.com/334456777/WeFlow/issues/737)）；反过来，共用规则（包括窄屏的媒体查询和减少动画的规则）也盖不过页面规则，页面元素在某种状态、宽度或减少动画时要变的样式写在页面自己的样式表里。`!important` 的声明按相反的顺序比较，前面的层胜出。层的顺序在第一次出现时确定，所以写在 `tokens.css` 开头，`main.tsx` 最先导入 `tokens.css`；每个样式表的全部规则都包在所属的层里，不在任何层里的规则会胜过所有层。`styles/layers.test.ts` 检查这几点。报告导出（`reports/reportFiles.ts`）复制页面的样式表时层一并复制，导出自己追加的少量规则不在层里，胜过页面的规则。
 - 时长和缓动也在令牌中，脚本从那里读取，所以「减少动画」开关和 `prefers-reduced-motion` 对脚本同样生效（[#193](https://github.com/334456777/WeFlow/issues/193)）。
 - 过渡短而不回弹（[#780](https://github.com/334456777/WeFlow/issues/780)）：动画只用于表现状态的变化，不让用户等待动画结束。控件在 120ms 内到位；悬停凹陷的移动速度足以跟上指针，点击总是落在当前显示凹陷的那一行上。
 
