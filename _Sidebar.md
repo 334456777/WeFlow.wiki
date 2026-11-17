@@ -2,6 +2,7 @@
 
 **使用**
 
+- [Linux 首次设置](https://github.com/334456777/WeFlow/wiki/Linux-首次设置)
 - [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考)
 - [聊天与媒体命令](https://github.com/334456777/WeFlow/wiki/聊天与媒体命令)
 - [缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置)
