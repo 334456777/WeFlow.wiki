@@ -124,6 +124,16 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 `std=out` 和 `std=err` 没有错误码，只按退出码决定。
 
+`failureKind` 为 `not_found` 的失败表示要找的东西不存在，命令行上仍以 `runtime_error`、退出码 1 结束（[#822](https://github.com/334456777/WeFlow/issues/822)）：
+
+- 消息不存在：`chat image-info`、`chat image-data`、`chat video-data`、`chat voice-data` 等按会话和消息 ID 查找的命令；`chat voice-data` 没有给出 `create-time`、也没有找到这条语音消息时同样如此。
+- 语音数据不在本机：`voice data not found (play the voice message in WeChat once first)`。
+- 见解记录不存在：`insight get`、`insight mark-read`。`insight get` 的 `id` 为空时是 `invalid_arguments`。
+- `backup inspect` 的文件不存在；文件存在但不是备份时仍是 `500`。
+- 本机没有图片文件，见[媒体](https://github.com/334456777/WeFlow/wiki/命令-API#媒体)。
+
+参数中含 NUL 字节时，服务端在启动子进程之前以 `400` `invalid_arguments` 拒绝，因为命令行无法携带这个字节。
+
 服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`，请求体过大时为 `413`）、`busy`（`429`）。
 
 ### 体积
