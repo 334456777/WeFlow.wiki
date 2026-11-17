@@ -1,10 +1,10 @@
-本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid` 和 `key image` 在 macOS 15 上的微信 4.2.0（Intel）的一个真实账号上验证过；数据库取钥还没有在真实账号上实测，macOS 上的读取和导出也因此尚未用真实账号验证（[#851](https://github.com/334456777/WeFlow/issues/851)）。
+本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid`、数据库取钥、`key image` 和读取导出已在 macOS 15 上的微信 4.2.0（Intel）真实账号上验证过；Apple Silicon 还没有设备实测（[#851](https://github.com/334456777/WeFlow/issues/851)）。
 
 ## 前提
 
 - macOS，已安装 Mac 版微信 4.x，并在这台 Mac 上登录过要导出的账号。图片密钥要用账号中的图片缩略图验证，因此至少收发过一张图片。
-- 取数据库密钥要用 `sudo` 运行：`weflow` 以调试的方式附加到微信进程，在登录时读取密钥。系统拒绝附加时的处理见 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)。
-- 数据库取钥的定位只识别 ARM64 的微信代码，Intel Mac 上报 `cannot find where WeChat takes its database key`，适配在 [#874](https://github.com/334456777/WeFlow/issues/874) 跟踪。Intel Mac 上可以取图片密钥；已经有这台 Mac 上微信的数据库密钥时，可以用 `weflow config set decrypt_key <密钥>` 保存后读取和导出。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
+- 取数据库密钥要用 `sudo` 运行：WeFlow 在登录时从微信进程读取密钥（ARM64 通过 `ptrace` 附加，Intel 使用系统自带的 DTrace）。Intel Mac 还需要用 `csrutil status` 确认 SIP 已关闭，修改 SIP 后要重启；DTrace 位于 `/usr/sbin/dtrace`。系统拒绝附加或 DTrace 权限不足时的处理见 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)。
+- Intel Mac 使用 DTrace 读取数据库密钥；Apple Silicon 的 ARM64 路径还没有设备实测。取图片密钥与架构无关。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
 
 ## 安装
 
@@ -49,16 +49,16 @@ weflow config set wxid wxid_xxxxxxxx
 sudo weflow key db --save
 ```
 
-macOS 上命令不等待微信重启，而是直接附加到正在运行的微信主进程，所以运行命令前微信应停留在登录窗口：
+macOS 上命令不等待微信重启，而是直接在当前运行的微信主进程上准备捕获，所以运行命令前微信应停留在登录窗口：
 
 1. 打开微信，停在登录窗口，不要登录。微信已经登录时，用 Command + Q 完全退出（只关闭窗口不会退出），再重新打开。
-2. 运行上面的命令。命令写好断点之后，才提示在登录窗口点击「进入微信」。
+2. 运行上面的命令。捕获准备好之后（ARM64 是断点，Intel 是 DTrace 探针），才提示在登录窗口点击「进入微信」。
 3. 在登录窗口点击「进入微信」，需要时在手机上确认登录。
 4. 命令取得密钥后输出「已获取数据库密钥，已保存到当前档案」。
 
 默认最多等待 180 秒，可用 `--timeout` 调整。没有运行微信时，命令报 `WeChat process not found`。用 sudo 运行时，`weflow` 使用调用者本人的配置（`~/Library/Application Support/weflow`），写入的文件交还本人，所以之后以本人身份运行的命令可以直接使用这个密钥，规则见 [Linux x64 的实现](https://github.com/334456777/WeFlow/wiki/密钥获取#linux-x64-的实现) 中的 sudo 一项（Linux 和 macOS 相同）。
 
-不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`。用 sudo 运行仍报这个错误，或者报 `cannot find where WeChat takes its database key`、`cannot hook WeChat` 时，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按括号中的原因对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
+不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`（Intel 的 DTrace 同样需要 root）。用 sudo 运行仍报这个错误，或报 `DTrace requires additional privileges`、`could not enable tracing` 时，用 `csrutil status` 确认 SIP 已关闭，修改后重启。ARM64 上若报 `cannot find where WeChat takes its database key`、`cannot hook WeChat`，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按括号中的原因对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
 
 ## 图片密钥
 
