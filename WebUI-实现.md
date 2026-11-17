@@ -31,7 +31,8 @@
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条（及滚动区两端的渐隐）、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
-| `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
+| `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）、换页的进入动画（`pageIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
+| `src/skin.ts`、`Backdrop.tsx`、`pageTurn.ts` | 皮肤的登记、加载和选择；皮肤的背景装饰层；换页的计数（见[设计语言](https://github.com/334456777/WeFlow/wiki/WebUI-实现#设计语言)） |
 | `src/TokenForm.tsx`、`files.ts`、`zip.ts` | 令牌输入（[#214](https://github.com/334456777/WeFlow/issues/214)）；生成 .xlsx 和触发下载；把 .xlsx 的各个文件打成 zip |
 | `src/i18n/` | 界面语言 |
 | `src/mock/` | 未连接服务时显示的示例记录 |
@@ -146,7 +147,7 @@
   | 浮层与对话框 | `--float-`、`--dialog-` | — | 弹出层、提示条、拖动中的卡片；遮罩上的预览、设置向导、手机导航面板 |
   | 手机标签栏 | `--tab-bar-` | — | 手机底部的标签栏 |
 
-  另有页面背景 `--page-bg`（可以是图片，报告导出的画布也用它）和滚动区两端渐隐所用的底色 `--fade-bg`（见下文「滚动渐隐」）。
+  另有页面背景 `--page-bg`（可以是图片，报告导出的画布也用它）、滚动区两端渐隐所用的底色 `--fade-bg`（见下文「滚动渐隐」），以及背景装饰的张数 `--backdrop-count` 和换页的进入动画 `--page-in`（见下文「装饰层与换页」）。
 - 新拟态是默认皮肤，样式表是 `styles/neumorphism.css`，在 `tokens` 层，`main.tsx` 紧接着 `tokens.css` 导入。它给出全部颜色、原始令牌和角色，其他皮肤只覆盖要改的令牌，没有覆盖的沿用新拟态的值。静止时没有底色的元素在其他状态也不加底色，角色的 `-bg` 只作用于静止时就有底色的元素；新拟态里列表行选中时的底色是 `transparent`。`styles/roles.test.ts` 检查三点：原始令牌只出现在皮肤的样式表里；样式表和脚本读取的变量都有定义（样式表里声明或脚本里设置），拼错的角色名会在这里报出；皮肤给出的角色都有地方使用。
 - 皮肤维度（[#830](https://github.com/334456777/WeFlow/issues/830)）：皮肤与浅色、深色分开选择，当前皮肤是 `<html>` 的 `data-skin`，选择保存在浏览器的 `localStorage`（`weflow.skin`，与主题的 `weflow.theme` 分开），由 `src/skin.ts` 维护。
   - 登记与加载：可选的皮肤登记在 `skin.ts` 的 `SKINS`，默认皮肤排在第一个。其他皮肤的样式表是 `styles/skins/<id>.css`，全部规则在 `skin` 层里、写在 `:root[data-skin='<id>']` 下（`styles/layers.test.ts` 检查），只在选中时生效。它用 `import('…css?inline')` 取成 CSS 文本：打包后是一个只含字符串的脚本 chunk，第一次选中时下载，放进页面的 `<style>`。这样构建对 `import()` 不预加载任何东西的约定（`plugins/plainImport.ts`）仍然成立。样式表取不到时显示默认皮肤，下次再试；先后选了两个皮肤时，以后选的为准。
@@ -198,7 +199,13 @@
 
   退出动画用 `--duration-exit` 和 `--ease-out`。用 Web Animations API 的地方（卡片拖动、内容的进入动画）经 `motion.ts` 的 `timing` 读取同样的令牌。
 - 选中时加粗的标签始终按粗体宽度占位（[#772](https://github.com/334456777/WeFlow/pull/772)）：芯片和设置向导的步骤在选中时把标签设为 semibold，拉丁字母和数字的粗体比常规体宽。标签写成 `Chip.tsx` 的 `SteadyLabel`（芯片用同一文件的 `Chip`），`.steady-label` 在标签下面放一份 `content: attr(data-label)` 的粗体副本（`visibility: hidden`、高度 0），使标签不论是否选中都和粗体一样宽，选中一项不会挤动同一行后面的项。副本不可见，不进入无障碍树，不改变按钮的可访问名称。宽度由等宽网格列、`flex: 1` 或整行决定的控件（分段控件、侧栏导航、日历、手机标签栏和导航面板）不受加粗影响，不用 `SteadyLabel`。
-- 内容的进入动画（[#776](https://github.com/334456777/WeFlow/issues/776)）：从透明、下移半个 `--enter-offset` 的位置进入，时长 `--duration-base`，缓动 `--ease-out`，与 `app.css` 的 `content-in` 关键帧相同。切换主导航时，App 让新页面的面板进入，操作控制台显示的卡片有变化时一起进入（设置页沿用之前浏览的记录页的卡片，进入设置页时控制台不动）；`BrowserPanel` 的 `detailKey` 是右侧显示的那一项（会话、联系人、发布者、商户、设置的分类），同一页里它变化时右侧内容进入，换页时只播放面板的动画。两处都由 `motion.ts` 的 `contentIn` 用 Web Animations API 播放，不重新挂载组件，页面的状态不受影响；减少动画时时长令牌为 0，不播放。
+- 内容的进入动画（[#776](https://github.com/334456777/WeFlow/issues/776)）：从透明、下移半个 `--enter-offset` 的位置进入，时长 `--duration-base`，缓动 `--ease-out`，与 `app.css` 的 `content-in` 关键帧相同。切换主导航时，App 让新页面的面板进入，操作控制台显示的卡片有变化时一起进入（设置页沿用之前浏览的记录页的卡片，进入设置页时控制台不动）；`BrowserPanel` 的 `detailKey` 是右侧显示的那一项（会话、联系人、发布者、商户、设置的分类），同一页里它变化时右侧内容进入，换页时只播放面板的动画。两处都经 `motion.ts` 的 `pageIn`，由 `contentIn` 用 Web Animations API 播放（皮肤给出 `--page-in` 时改播皮肤的动画，见下一条），不重新挂载组件，页面的状态不受影响；减少动画时时长令牌为 0，不播放。
+- 装饰层与换页（[#832](https://github.com/334456777/WeFlow/issues/832)）：皮肤可以在页面下面挂装饰（贴纸、手绘图），每次换页时更换，并用自己的动画让新的页面进来。
+  - 装饰层：`Backdrop.tsx` 渲染 `.backdrop`，固定在窗口、`z-index` 为 -1，位于所有内容之下，不接收指针，带 `aria-hidden`。皮肤在自己的样式表里画它：`--backdrop-count` 是轮换的装饰张数，`data-turn` 是当前一张（换页次数对张数取模），按 `.backdrop[data-turn='n']` 选图；每次换页这一层按新的 key 重新挂载，皮肤给它的动画随之重播。页面背景只画在 `html` 上，`body` 没有背景，否则会盖住装饰层。
+  - 没有装饰（`--backdrop-count` 为 0，新拟态）时不渲染这一层：Chrome 把固定在窗口的层单独合成，压在它上面的内容随之合成，文字失去亚像素抗锯齿。张数是皮肤的令牌，换皮肤时由 `skin.ts` 的 `useSkinOn` 让装饰层重新读取。
+  - 换页：App 切换主导航、`BrowserPanel` 的 `detailKey` 变化时调用 `pageIn`。它让 `pageTurn.ts` 的计数加一，装饰层换下一张；再播放皮肤的 `--page-in`（`animation` 的取值，关键帧写在皮肤的样式表里），没有时由 `contentIn` 淡入上移。皮肤的动画写在元素的行内样式上，放完后清掉，`animation` 回到样式表的值。打开页面时自动选中第一项（详情从无到有）只算内容进入，不翻页。
+  - 遵守过渡的约定（[#780](https://github.com/334456777/WeFlow/issues/780)）：动画不阻塞操作；减少动画时 `pageIn` 什么都不做，既不播放动画，也不换装饰。皮肤给装饰层的动画应使用时长令牌，减少动画时随之为 0。
+  - 图片：皮肤样式表里的图片在构建时，小于 4 KB 的内联成 `data:`，更大的放在 `/ui/assets/` 下（同源），皮肤的规则用到时才下载；`url(…?inline)` 不论大小都内联。报告导出只复制样式表，导出的报告里要显示的图片要这样内联；装饰层不在导出的报告里。
 - 媒体预览的图片从缩略图飞出、关闭时飞回（[#194](https://github.com/334456777/WeFlow/issues/194)），由 `chat/previewMotion.ts` 用 view transition 实现：缩略图和预览中的图片在变化前后取同一个 `view-transition-name`（`preview-media`），浏览器把一个移动、缩放成另一个；预览的框架（标题栏、凹陷和底栏）取 `preview-frame`，从图片下面随图片长出、缩回（[#339](https://github.com/334456777/WeFlow/issues/339)），飞行时长 260ms，样式在 `shell/PreviewDialog.css`。
   - 飞行不挡住页面（[#844](https://github.com/334456777/WeFlow/issues/844)）：根元素的 `view-transition-name` 为 `none`，只截取图片和框架，页面其余部分照常绘制；`::view-transition` 的 `pointer-events` 为 `none`，飞行期间的点击落到页面上。根元素被截取时，整个页面在飞行结束前只是一张快照，期间的点击都落在 `<html>` 上而丢失。正在飞的图片和框架本身不接收点击：飞入途中点在框架上的点击落到对话框上，按位置判断不在遮罩上，不关闭预览。
   - 遮罩：打开时 `::backdrop` 照常淡入；关闭时对话框在飞行开始时就已关闭，遮罩由 `::view-transition` 的背景色代替，在 `--duration-base` 内淡出。
