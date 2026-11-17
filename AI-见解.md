@@ -47,7 +47,7 @@
 
 ## 推送
 
-配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时报告失败的聊天 ID。
+配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 报告失败的聊天 ID 和原因。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的 `stderr` 事件中。
 
 ## 隐私
 
