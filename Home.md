@@ -37,7 +37,7 @@ flowchart LR
 
 | 目的 | 从这里开始 |
 |---|---|
-| 第一次使用 | [README 的首次设置](https://github.com/334456777/WeFlow/blob/main/README.zh-CN.md#首次设置与导出必要步骤)；详细步骤见 [Windows 首次设置](https://github.com/334456777/WeFlow/wiki/Windows-首次设置)、[Linux 首次设置](https://github.com/334456777/WeFlow/wiki/Linux-首次设置) |
+| 第一次使用 | [README 的首次设置](https://github.com/334456777/WeFlow/blob/main/README.zh-CN.md#首次设置与导出必要步骤)；详细步骤见 [Windows 首次设置](https://github.com/334456777/WeFlow/wiki/Windows-首次设置)、[Linux 首次设置](https://github.com/334456777/WeFlow/wiki/Linux-首次设置)、[macOS 首次设置](https://github.com/334456777/WeFlow/wiki/macOS-首次设置) |
 | 查某条命令的行为 | [命令参考](https://github.com/334456777/WeFlow/wiki/命令参考) |
 | 查 `chat`、`image`、`video`、`biz` 的参数 | [聊天与媒体命令](https://github.com/334456777/WeFlow/wiki/聊天与媒体命令) |
 | 导出聊天记录，或了解输出格式 | [消息导出](https://github.com/334456777/WeFlow/wiki/消息导出) |
