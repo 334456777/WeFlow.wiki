@@ -63,7 +63,7 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 | `web update` | 下载并选定适用的最新版本，正式版优先于预发布版 |
 | `web prune` | 删除既没有选定、也不是默认版本的版本；正在显示的版本保留 |
 
-**适用条件。** 版本需要的 API 正是这个 `weflow` 提供的（`/health` 的 `apiVersion`），并且它要求的最低 `weflow` 版本不高于这个 `weflow`，开发构建的 `git describe` 版本按它所在的 tag 计算。manifest 中写有这两项，不适用的版本在下载前就被拒绝；下载后、每次安装、选定或显示时都会再次检查。
+**适用条件。** 版本需要的 API 正是这个 `weflow` 提供的（`/health` 的 `apiVersion`），并且它要求的最低 `weflow` 版本不高于这个 `weflow`，开发构建的 `git describe` 版本按它所在的 tag 计算。manifest 中写有这两项，缺少其中任何一项的版本视为不适用（`web list --remote` 和 `web update` 判断一致），不适用的版本在下载前就被拒绝；下载后、每次安装、选定或显示时都会再次检查。
 
 **切换。** 网页跟随选定的版本时，通过服务端自己的 API 执行的 `web use` 或 `web update` 立即生效，不需要重启，刷新网页即显示新版本。在终端中执行时，下次启动 `serve` 才生效。
 

@@ -12,7 +12,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 
 | 选项 | 含义 |
 |---|---|
-| `--host`、`--port` | 监听地址，默认 `127.0.0.1:18108` |
+| `--host`、`--port` | 监听地址，默认 `127.0.0.1:18108`；`--host` 可以是 IPv4、IPv6（带不带方括号均可）或主机名，主机名取解析出的第一个地址 |
 | `--api-token` | 访问令牌，也可用 `WEFLOW_HTTP_TOKEN` 或配置中的 `http_api_token` |
 | `--insight` | 同时运行 AI 见解引擎 |
 | `--max-tasks` | 同时运行的 `POST` 任务数，默认 1 |
@@ -83,7 +83,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 |---|---|
 | `GET` | 查询参数 |
 | 其他方法 | 查询参数和/或 JSON 对象请求体，请求体中的键替换同名的查询参数 |
-| 多个值 | 重复同一个键，或使用 JSON 数组 |
+| 多个值 | 重复同一个键，或使用 JSON 数组；只接受一个值的参数给了多个值时，在执行前返回 `400` |
 | 开关 | `true` / `false`，也接受 `1` / `0`、`yes` / `no`，不区分大小写；值为空表示 `true` |
 | 接收 JSON 的单值参数 | 按 JSON 文本传入 |
 
@@ -166,7 +166,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 | `chat voice-data` | WAV 文件 |
 | `chat image-data` | 图片 |
 | `chat video-data` | 视频，带 `thumb` 时为缩略图或封面 |
-| `export sessions`、`contacts`、`footprint`、`messages` | 导出的文件；`--media` 只返回消息文件，`--zip` 返回 zip |
+| `export sessions`、`contacts`、`footprint`、`messages` | 导出的文件；`--media` 只返回消息文件，`--zip` 返回 zip。`export messages` 给了多种格式而不加 `--zip` 时写出的是文件夹，在执行前返回 `400`，以作业方式启动时同样在创建作业时拒绝 |
 | `group export-member-messages`、`export-members` | `.csv` / `.xlsx` |
 | `sns media`、`sns download-image` | 图片或视频 |
 | `backup create` | 备份压缩包 |
@@ -216,6 +216,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 | 命令自己的事件 | 命令在 stderr 上发出的其他 JSON 事件，事件名是它的 `type`，例如 `key db` 的 `key_phase`，列表见[命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#stderr-上的事件)；没有 `type` 的 JSON 行名为 `message` |
 | `stderr` | stderr 上不是 JSON 的文本行：`{"type": "stderr", "text"}` |
 | `result` | 结束后的作业及其 `result`，之后事件流结束 |
+
+作业运行期间没有事件时，按与 `/health/events` 相同的间隔发送 `event: heartbeat`（数据为 `{}`，不带 `id`，不影响 `Last-Event-ID`）。
 
 晚订阅或重连的客户端会收到已保存的事件，每个作业最多 1000 个；带 `Last-Event-ID` 时只收到其后的事件。作业只保存在内存中，已结束的作业保留最近 100 个。
 
@@ -372,7 +374,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 | 字段 | 含义 |
 |---|---|
-| `data` | 不透明的值，服务每次启动、配置每次改变时变化，是带密钥的哈希，不透露配置内容 |
+| `data` | 不透明的值，服务每次启动、配置每次改变时变化（包括 `config set config_path` 换用另一个配置文件），是带密钥的哈希，不透露配置内容 |
 | `lang` | 服务端回复所用的语言，`zh` 或 `en` |
 | `platform` | 服务端所在计算机的系统：`windows`、`macos` 或 `linux` |
 | `limits` | 可同时运行的数量 |
