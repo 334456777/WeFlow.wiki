@@ -19,7 +19,7 @@
 | `src/api/` | 调用命令 API，每个领域一个文件。`client.ts` 是入口，`backend.ts` 管理连接状态，`presence.ts` 判断看不见的页面何时放开长连接，`live.ts` 分发实时消息，`scope.ts`、`kept.ts` 见[请求与状态](https://github.com/334456777/WeFlow/wiki/WebUI-实现#请求与状态)，`contract.gen.ts` 由契约生成 |
 | `src/chat/` | 聊天页（[#196](https://github.com/334456777/WeFlow/issues/196)～[#199](https://github.com/334456777/WeFlow/issues/199)），以及控制台的会话资料、群成员和媒体卡片（[#200](https://github.com/334456777/WeFlow/issues/200)） |
 | `src/moments/` | 朋友圈（[#202](https://github.com/334456777/WeFlow/issues/202)） |
-| `src/payments/` | 微信支付（[#204](https://github.com/334456777/WeFlow/issues/204)）：逐页读取全部通知，从各行文字拆出金额、方式、状态和收款方 |
+| `src/payments/` | 微信支付（[#204](https://github.com/334456777/WeFlow/issues/204)）：逐页读取全部通知，从各行文字拆出金额、方式、状态和收款方；没有带标签的方式、状态行时，用服务端从卡片取出的 `method`、`status` |
 | `src/contacts/` | 通讯录（[#205](https://github.com/334456777/WeFlow/issues/205)） |
 | `src/resources/` | 资源浏览（[#206](https://github.com/334456777/WeFlow/issues/206)） |
 | `src/analytics/` | 聊天分析（[#207](https://github.com/334456777/WeFlow/issues/207)） |
