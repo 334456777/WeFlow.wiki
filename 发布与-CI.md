@@ -4,15 +4,26 @@
 
 | 工作流 | 触发 | 内容 |
 |---|---|---|
-| `ci.yml` | 代码变动。PR 不因 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css`、`build.mjs` 和由它们生成的副本运行：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux、macOS 运行 `make ci`（rustfmt、clippy、rustdoc、全部测试）；Windows x64 构建发布版、检查 API 文档、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check` |
-| `docs-check.yml` | 两份 README 或 CLAUDE.md 变动 | `make docs-check` |
-| `web.yml` | `web/` 或合成账号（`dev_account.rs`）变动 | 契约检查、兼容性检查、i18n 检查、导出项注释检查、类型检查、测试、构建，上传 `dist/`；另一个任务对构建做冒烟测试（见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试)），失败时上传截图 |
+| `ci.yml` | 每个 PR，代码变动时运行下列任务，否则跳过。PR 只改 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css`、`build.mjs` 和由它们生成的副本时不算代码变动：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux、macOS 运行 `make ci`（rustfmt、clippy、rustdoc、全部测试）；Windows x64 构建发布版、检查 API 文档、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check`；汇总任务 `CI passed` |
+| `docs-check.yml` | 每个 PR，两份 README 或 CLAUDE.md 变动时运行检查，否则跳过；推送到 `main` 时这些文件变动 | `make docs-check`；汇总任务 `Docs check passed` |
+| `web.yml` | 每个 PR，`web/` 或合成账号（`dev_account.rs`）变动时运行下列任务，否则跳过；推送到 `main` 时这些文件变动 | 汇总任务 `WebUI passed`；契约检查、兼容性检查、i18n 检查、导出项注释检查、类型检查、测试、构建，上传 `dist/`；另一个任务对构建做冒烟测试（见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试)），失败时上传截图 |
 | `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css` 或构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行、由 release 调用，或每天定时运行（日本时间 23:30 起测量） | 测量提交的性能，定时运行把新合并的带 `bench` 标签的 PR 排进[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)并测量队列，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
 
 CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
+
+## 合并的条件
+
+`main` 有一条 ruleset「CI 通过才能合并」，要求 GitHub Actions 给出的三项检查通过：`CI passed`、`WebUI passed`、`Docs check passed`。
+
+- 三个工作流在每个 PR 上都运行，所以这三项检查总有结果。`changes` 任务通过 API 读取 PR 的文件列表（改名的文件包括旧路径），按上表的路径决定其余任务运行还是跳过。汇总任务在其余任务都通过或被跳过时通过，有任务失败或被取消时失败；重新运行失败的任务时，汇总任务一起重跑。每个工作流在无关的 PR 上只多出这两个几秒钟的任务。
+- 不要求 PR 分支与 `main` 同步：叠层 PR 合并下层后，上层不必重跑。
+- 没有绕过者。检查通过前，`gh pr merge` 和网页上的合并按钮都不能合并 PR；直接推送到 `main` 的提交没有检查结果，推送会被拒绝。
+- 仓库允许自动合并。在 PR 上开启后（`gh pr merge --auto --merge`，或网页上的 Enable auto-merge），三项检查通过时 GitHub 自动合并；每个 PR 单独开启。
+- `html-template.yml` 以 github-actions[bot] 把副本推送到 PR 分支后，新的提交不会自动运行工作流，PR 页面出现批准运行的按钮，批准后检查才有结果。副本在合并前已提交到 PR 分支，合并后 `main` 上的副本相同，`html-template.yml` 不再推送；需要推送时会被 ruleset 拒绝。
+- 新增在 PR 上运行的工作流时，同样加上 `changes` 和汇总任务，并把汇总任务加进 ruleset。
 
 ## 发版步骤
 
