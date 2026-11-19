@@ -21,7 +21,7 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 - 三个工作流在每个 PR 上都运行，所以这三项检查总有结果。`changes` 任务通过 API 读取 PR 的文件列表（改名的文件包括旧路径），按上表的路径决定其余任务运行还是跳过。汇总任务在其余任务都通过或被跳过时通过，有任务失败或被取消时失败；重新运行失败的任务时，汇总任务一起重跑。每个工作流在无关的 PR 上只多出这两个几秒钟的任务。
 - 不要求 PR 分支与 `main` 同步：叠层 PR 合并下层后，上层不必重跑。
 - 没有绕过者。检查通过前，`gh pr merge` 和网页上的合并按钮都不能合并 PR；直接推送到 `main` 的提交没有检查结果，推送会被拒绝。
-- 仓库允许自动合并。在 PR 上开启后（`gh pr merge --auto --merge`，或网页上的 Enable auto-merge），三项检查通过时 GitHub 自动合并；每个 PR 单独开启。
+- 仓库允许自动合并。在 PR 上开启后（`gh pr merge --auto --merge`，或网页上的 Enable auto-merge），三项检查通过时 GitHub 自动合并；每个 PR 单独开启。PR 合并后 GitHub 自动删除它的 head 分支，本地只需删除 worktree 和本地分支。
 - `html-template.yml` 以 github-actions[bot] 把副本推送到 PR 分支后，新的提交不会自动运行工作流，PR 页面出现批准运行的按钮，批准后检查才有结果。副本在合并前已提交到 PR 分支，合并后 `main` 上的副本相同，`html-template.yml` 不再推送；需要推送时会被 ruleset 拒绝。
 - 新增在 PR 上运行的工作流时，同样加上 `changes` 和汇总任务，并把汇总任务加进 ruleset。
 
