@@ -11,6 +11,16 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 第 4 种情况下版本尚未下载时，服务立即启动，先使用本机已有的、适用的最新版本，没有时只提供 API，同时在后台下载。下载完成后发出事件 `webui_ready`，失败时发出 `webui_unavailable`，已有的版本保持不变。
 
+本机没有可用的网页时，`/ui/` 按网页的状态回答（[#946](https://github.com/334456777/WeFlow/issues/946)），网页文字跟随服务端的语言：
+
+| 状态 | 回答 |
+|---|---|
+| 正在后台下载 | `503`，带 `Retry-After: 3` 和 `X-WeFlow-Error-Code: webui_downloading`；页面每 3 秒自动刷新，下载完成后显示网页 |
+| 下载失败 | `503`，带 `X-WeFlow-Error-Code: webui_unavailable`；页面给出失败原因和处理办法，不再刷新 |
+| 没有网页（`--api-only`，或没有要显示的版本） | JSON 格式的 `404` |
+
+`/` 只在有网页时跳转到 `/ui/`。
+
 本机已有但不适用于这个 `weflow` 的版本（例如由更新的 `weflow` 下载的）不会显示。选定的版本不适用时，服务端改用本机其他适用的版本；本机没有其他适用版本时，下载这个 `weflow` 的默认版本，与没有选定过时相同（[#635](https://github.com/334456777/WeFlow/issues/635)）。选定的版本保持不变，所以服务端每次启动时都给出警告，说明它不适用的原因和处理办法：用 `weflow web update` 选定适用的最新版本，或用 `weflow web use <版本>` 选定其他版本。
 
 `web info` 和 `web list` 按同样的规则给出 `serve` 显示的版本（[#945](https://github.com/334456777/WeFlow/issues/945)）：`inUse` 是启动时显示的版本，`web info` 的 `wanted` 是最终显示的版本（尚未下载时在后台下载），`downloaded` 表示它是否已在本机，`note` 给出选定的版本被跳过的原因和处理办法，没有跳过时为 `null`。
