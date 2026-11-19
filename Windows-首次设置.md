@@ -72,6 +72,13 @@ weflow key image --save
 
 这一步不需要管理员权限：命令读取 `%APPDATA%\Tencent\xwechat\net*\kvcomm` 中的缓存文件名推导密钥，再用账号的缩略图验证，只保存验证通过的一组。它不访问微信进程，微信是否在运行都可以。原理和错误码见[图片密钥](https://github.com/334456777/WeFlow/wiki/密钥获取#图片密钥)。
 
+不加 `--save` 时，命令输出密钥而不保存。输出中 `image_xor_key`、`image_aes_key` 两行的名称就是配置项的名称，可以用 `weflow config set` 逐项保存：
+
+```powershell
+weflow config set image_xor_key <XOR 密钥>
+weflow config set image_aes_key <AES 密钥>
+```
+
 ## 确认与导出
 
 ```powershell
