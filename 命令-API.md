@@ -365,6 +365,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - `chat detail` 同时带 `fast` 和 `extra` 时返回 `400`（[#940](https://github.com/334456777/WeFlow/pull/940)）。
 - 去掉 `runtime info`、`runtime manifest`，`cache list` 的每项不再有 `inUse`（[#129](https://github.com/334456777/WeFlow/issues/129)）。
 - `/health` 增加 `platform` 字段，值为 `windows`、`macos` 或 `linux`。
+- 见解记录的 `log` 去掉 `temperature`、增加 `format`，`model` 是实际回答的模型；`insight trigger` 在模型接口失败或模型回答 `SKIP` 时返回失败（[#910](https://github.com/334456777/WeFlow/issues/910)）。
 
 提升到 2 的改动：
 

@@ -1,4 +1,4 @@
-本页说明 AI 见解（灵感信箱）的实现。相关代码：[`insight.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/insight.rs)、[`services/insight.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/services/insight.rs)、[`weibo.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/weibo.rs)。
+本页说明 AI 见解（灵感信箱）的实现。相关代码：[`insight.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/insight.rs)、[`services/insight.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/services/insight.rs)、[`model_api.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/model_api.rs) 与 [`model_api/`](https://github.com/334456777/WeFlow/tree/main/crates/weflow-core/src/model_api)、[`weibo.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-core/src/weibo.rs)。
 
 ## 运行方式
 
@@ -8,8 +8,9 @@
 
 | 命令 | 作用 |
 |---|---|
-| `insight test` | 测试模型连接 |
-| `insight trigger [会话 ID]` | 强制为第一个符合条件的私聊生成一条见解，给出会话 ID 时为这个会话生成 |
+| `insight test` | 测试模型连接，结果的 `probe` 给出请求地址、回答的模型、回复、用时（`durationMs`）和重试次数 |
+| `insight models` | 列出服务提供的模型（`GET /insight/models`），每项为 `id` 和服务给出的 `displayName` |
+| `insight trigger [会话 ID]` | 强制为第一个符合条件的私聊生成一条见解，给出会话 ID 时为这个会话生成；模型接口失败或模型回答 `SKIP` 时报告失败并说明原因 |
 | `insight scan` | 执行一次静默扫描 |
 | `insight records` | 列出记录，最新在前；`--keyword`、`--session`、`--start`、`--end`（Unix 秒）筛选，`--limit`、`--offset` 分页 |
 | `insight get <ID>`、`insight mark-read <ID>` | 读取一条记录；标为已读 |
@@ -37,13 +38,58 @@
 4. 可选的社交内容：绑定 UID 的公开微博。
 5. 提问部分。
 
-最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `aiInsightAllowContext`、`aiInsightAllowMomentsContext`、`aiInsightAllowSocialContext` 开启。
+最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `aiInsightAllowContext`、`aiInsightAllowMomentsContext`、`aiInsightAllowSocialContext` 开启。不发送聊天内容时，模型通常只收到提问部分和当前时间，几乎总是回答 `SKIP`；`aiInsightAllowContext` 关闭时，`insight trigger` 遇到 `SKIP` 的报错说明没有发送聊天内容，并给出开启的命令 `weflow config set aiInsightAllowContext true`。
 
-默认提示词跟随 CLI 的语言，`aiInsightSystemPrompt` 可以替换它。模型调用使用 OpenAI 兼容的 API，相关配置为 `ai_model_api_base_url`、`ai_model_api_key`、`ai_model_api_model`（默认 `gpt-4o-mini`）和 `ai_model_api_max_tokens`，保存在配置档案中。
+默认提示词跟随 CLI 的语言，`aiInsightSystemPrompt` 可以替换它。模型回答 `SKIP`（或以 `SKIP` 开头）时不保存记录。
 
-`config profiles` 只显示 API Key 是否已设置，不显示其内容。
+## 模型接口
 
-未配置 API Key 时，`insight test` 按错误处理：`success` 为 `false`，退出码非零。
+见解和足迹总结通过同一个模型接口提问，支持两种格式，由 `ai_model_api_format` 选择：
+
+| 格式 | 取值 | 请求 | 认证 | 系统提示词 | 回复上限 |
+|---|---|---|---|---|---|
+| OpenAI 的 Chat Completions | `openai`（默认） | `POST {base}/chat/completions` | `Authorization: Bearer` | `role: system` 的消息 | `max_completion_tokens` |
+| Anthropic 的 Messages | `anthropic` | `POST {base}/v1/messages`，基础地址以 `/v1` 结尾时为 `{base}/messages` | `x-api-key` 与 `Authorization: Bearer` 同时发送，`anthropic-version: 2026-10-21` | 顶层的 `system` | `max_tokens`（必填） |
+
+相关配置保存在配置档案中：
+
+| 键 | 说明 |
+|---|---|
+| `ai_model_api_format` | `openai` 或 `anthropic`，其他取值被拒绝 |
+| `ai_model_api_base_url` | 基础地址；留空时用该格式的官方地址（`https://api.openai.com/v1`、`https://api.anthropic.com`）。OpenAI 格式不自动补 `/v1`，兼容服务通常要写到 `/v1` |
+| `ai_model_api_key` | API Key；基础地址指向自建服务时可以不填 |
+| `ai_model_api_model` | 模型名称，必填，`insight models` 列出可选的值 |
+| `ai_model_api_max_tokens` | 单次回复的 token 上限，默认 4096；推理模型的推理也计入这个上限 |
+
+两种格式都不发送 `temperature`：Anthropic 的 2026-10-21 版本拒绝它，OpenAI 的推理模型只接受默认值。`insight test` 每次请求最多等 30 秒，生成见解和足迹总结最多等 60 秒。
+
+`config profiles` 只显示 API Key 是否已设置，不显示其内容。未配置 API Key 时，`insight test` 按错误处理：`success` 为 `false`，退出码非零。
+
+### 错误与重试
+
+先检查 HTTP 状态码，再解析回复。失败时的报错依次给出状态码、服务商的错误类型和代码、错误内容（不是两种格式的错误体时引用正文开头）、按状态码给出的检查方向和请求 ID：
+
+| 状态码 | 检查方向 |
+|---|---|
+| 401 | API Key |
+| 402 | 账户的付费状态 |
+| 403 | Key 是否有权使用该模型或地址 |
+| 404 | 接口地址、接口格式和模型名称；列模型时为「这个地址没有模型列表」，见下文 |
+| 413 | 提示太长 |
+| 429 | 额度、余额或消费上限已用完，或请求太频繁 |
+| 408、5xx | 服务暂时不可用 |
+
+按两家官方 SDK 的做法重试：连接失败、408、409、429 和 5xx（含 Anthropic 的 529）最多再试 2 次。服务在 `retry-after-ms` 或 `retry-after` 中给出等待时间时照做，超过 60 秒时不再等待，直接报错；没有给出时按 0.5 秒起、每次翻倍、最多 8 秒的间隔退避，并随机缩短至多四分之一。额度、余额或消费上限用完的 429 不重试：错误类型或代码中含 `quota`、`credit`、`billing`、`spend_limit`、`usage_limit`，或者是 Anthropic 格式且没有给出等待时间。
+
+状态码正常时，以下情况分别报错：模型拒绝回答（OpenAI 的 `refusal` 或 `content_filter`、Anthropic 的 `refusal`），在 token 上限前没有写出回答（`length`、`max_tokens`），回答为空，回复不是所选格式。
+
+### 模型列表
+
+`insight models` 请求 `GET {base}/models`（OpenAI 格式）或 `GET {base}/v1/models?limit=1000`（Anthropic 格式），不需要模型名称。有的服务不提供这个列表（例如部分服务商的 Anthropic 兼容接口），这时返回 404 或 405，报错说明这个地址没有模型列表，可以直接填写模型名称；`insight test` 也失败时再检查接口地址和接口格式。
+
+## 记录
+
+每条见解记录保存生成时的 `log`：接口格式（`format`）、请求地址、实际回答的模型（`model`）、token 上限、触发原因、是否发送聊天内容和条数、系统提示词、用户提示词、模型的原始回答、最终见解、用时和时间。
 
 ## 推送
 
@@ -51,6 +97,10 @@
 
 ## 隐私
 
-启用见解后，聊天内容和可选的上下文会发送给所配置的模型服务。CLI 本身不收集数据，发送的目的地完全由 `ai_model_api_base_url` 决定。
+启用见解后，聊天内容和可选的上下文会发送给所配置的模型服务。CLI 本身不收集数据，发送的目的地完全由 `ai_model_api_base_url` 决定，留空时为所选接口格式的官方地址。
 
-与真实服务商的对接验证仍在跟踪（[#26](https://github.com/334456777/WeFlow/issues/26)）。测试使用本地的假 HTTP 服务器（`crates/weflow-core/tests/insight_e2e.rs`）。
+## 测试
+
+自动化测试使用假模型服务 `weflow-fake-model`（见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#假模型服务)）：`model_api_e2e.rs` 测试两种格式的请求内容、各种错误、重试和模型列表，`insight_e2e.rs`（只在 Linux 上编译）测试连接、触发、静默扫描、`SKIP` 和足迹总结。
+
+两种格式都在真实服务商上做过端到端验收，结果记录在 [#26](https://github.com/334456777/WeFlow/issues/26)；`serve --insight` 的后台触发和 Telegram 推送尚未在真实服务商上验证。
