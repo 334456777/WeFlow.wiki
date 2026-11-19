@@ -58,7 +58,7 @@ macOS 上命令不等待微信重启，而是直接在当前运行的微信主�
 
 默认最多等待 180 秒，可用 `--timeout` 调整。没有运行微信时，命令报 `WeChat process not found`。用 sudo 运行时，`weflow` 使用调用者本人的配置（`~/Library/Application Support/weflow`），写入的文件交还本人，所以之后以本人身份运行的命令可以直接使用这个密钥，规则见 [Linux x64 的实现](https://github.com/334456777/WeFlow/wiki/密钥获取#linux-x64-的实现) 中的 sudo 一项（Linux 和 macOS 相同）。
 
-不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`（Intel 的 DTrace 同样需要 root）。用 sudo 运行仍报这个错误，或报 `DTrace requires additional privileges`、`could not enable tracing` 时，用 `csrutil status` 确认 SIP 已关闭，修改后重启。ARM64 上若报 `cannot find where WeChat takes its database key`、`cannot hook WeChat`，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按括号中的原因对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
+不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`（Intel 的 DTrace 同样需要 root）。用 sudo 运行仍报这个错误，或报 `DTrace requires additional privileges`、`could not enable tracing` 时，用 `csrutil status` 确认 SIP 已关闭，修改后重启。ARM64 上若报 `cannot find where WeChat takes its database key`、`cannot hook WeChat`，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按 `原因：` 一行对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
 
 ## 图片密钥
 

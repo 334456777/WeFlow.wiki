@@ -67,7 +67,7 @@
 
 ### 错误与重试
 
-先检查 HTTP 状态码，再解析回复。失败时的报错依次给出状态码、服务商的错误类型和代码、错误内容（不是两种格式的错误体时引用正文开头）、按状态码给出的检查方向和请求 ID：
+先检查 HTTP 状态码，再解析回复。失败时的报错依次给出状态码、服务商的错误类型和代码、错误内容（不是两种格式的错误体时引用正文开头）、按状态码给出的检查方向；请求 ID 和重试次数另起一行：
 
 | 状态码 | 检查方向 |
 |---|---|
@@ -93,7 +93,7 @@
 
 ## 推送
 
-配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 报告失败的聊天 ID 和原因。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的 `stderr` 事件中。
+配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 以警告报告失败的聊天 ID 和原因，带 `--json` 时为 `warning` 事件。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的事件中。
 
 ## 隐私
 
