@@ -90,7 +90,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 服务端把参数还原成命令行，由命令像在终端里一样检查：缺少参数或格式错误时返回 `400`，内容是命令自己的 `invalid_arguments` 错误。命令没有的参数名在执行前就返回 `400`。请求体最大 1 MiB，超出时返回 `413`，错误码为 `invalid_arguments`。
 
 ```sh
-curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:18108/chat/latest?session-id=wxid_xxx&limit=20"
+curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:18108/chat/messages?session-id=wxid_xxx&limit=20"
 curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"true"}' http://127.0.0.1:18108/config/set
 ```
 
@@ -235,7 +235,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 支持的命令：
 
-- `chat`：`sessions`、`messages`、`latest`、`message`、`contact`、`contacts`、`counts`、`search`、`dates`、`date-counts`、`detail`（带 `fast=true`）、`resources`、`image-info`、`statuses`、`tab-counts`
+- `chat`：`sessions`、`messages`、`message`、`contact`、`contacts`、`counts`、`search`、`dates`、`date-counts`、`detail`（带 `fast=true`）、`resources`、`image-info`、`statuses`、`tab-counts`
 - `group`：`list`、`members`、`ranking`、`hours`、`media`、`member`、`member-messages`
 - `sns`：`timeline`（不带 `with-media`）、`users`、`stats`、`post-counts`
 - `analytics`：`overall`、`rankings`、`time`、`excluded`（不带 `set`）、`exclude-candidates`
@@ -276,19 +276,22 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 ### 媒体
 
-`GET /api/chat/image-data`、`voice-data` 和 `video-data` 直接返回文件本身，便于用 `<img>`、`<audio>`、`<video>` 显示。参数放在查询字符串中：`session-id`、`msg-id`、`create-time`，语音另有 `server-id`、`sender`。不接受 `out`，只允许 `GET`。
+`GET /api/chat/image-data`、`voice-data` 和 `video-data` 直接返回文件本身，便于用 `<img>`、`<audio>`、`<video>` 显示。参数放在查询字符串中：`session-id`、`local-id`、`create-time`，语音另有 `server-id`、`sender`。不接受 `out`，只允许 `GET`。
 
 ```html
-<img src="http://127.0.0.1:18108/api/chat/image-data?session-id=wxid_xxx&msg-id=123&create-time=1700000000&access_token=TOKEN">
+<img src="http://127.0.0.1:18108/api/chat/image-data?session-id=wxid_xxx&local-id=123&create-time=1700000000&access_token=TOKEN">
 ```
+
+图片用 `variant` 选择版本：
 
 | 参数 | 含义 |
 |---|---|
-| `thumb=true` | 图片返回微信保存的缩略图，只有几 KB；没有时返回原图。视频返回缩略图，没有时返回封面 |
 | `variant=best` | 默认，本机现有最好的版本 |
-| `variant=thumb` | 与 `thumb=true` 相同 |
+| `variant=thumb` | 微信保存的缩略图，只有几 KB；没有时返回原图 |
 | `variant=normal` | 点开时的图片，没有时取现有最好的 |
 | `variant=hd` | 原图，微信没下载时返回 `404` |
+
+视频带 `thumb=true` 时返回缩略图，没有时返回封面。
 
 本机一个文件都没有的图片，不论选哪个版本都返回 `404`，`failureKind` 为 `not_found`。`GET /api/chat/image-info` 给出本机有哪几个版本（`thumb`、`normal`、`hd`）和消息中记录的大小（`normalBytes`、`hdBytes`）。
 
@@ -354,7 +357,12 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 提升到 3 的改动：
 
 - `backup create` 的选项是 `images`、`videos`、`files`、`emojis`，`no-images`、`no-voice`、`no-emojis` 返回 `400`（[#643](https://github.com/334456777/WeFlow/issues/643)）。
-- `key scan-image` 的参数是 `<pid> <ciphertext>`，响应是与 `key image-mem` 相同的 `ImageMemKey`（[#795](https://github.com/334456777/WeFlow/issues/795)）。
+- 去掉与其他命令重复的 `db open`、`chat latest`、`chat voice`、`key scan-image`、`key image-local` 和 `chat image-data` 的 `thumb`，分别由 `db test`、`chat messages`、`export media --type voice --session <会话>`、`key image-mem`、`key image` 和 `variant=thumb` 代替（[#940](https://github.com/334456777/WeFlow/pull/940)）。
+- 同一概念的参数使用同一个名字：`chat search` 的 `session-id` 改为 `session`，`chat media-stream` 的 `media-type` 改为 `type`，`sns stats` 的 `fast` 改为 `prefer-cache`，`backup restore` 的 `target` 改为 `out`（[#940](https://github.com/334456777/WeFlow/pull/940)）。
+- `chat voice-data`、`image-data`、`image-info`、`video-data`、`voice-cache` 的 `msg-id` 改为 `local-id`，`chat statuses` 的 `usernames` 改为 `sessions`（[#940](https://github.com/334456777/WeFlow/pull/940)）。
+- `image decrypt`、`image resolve-cache` 的 `prefer-file-path` 和 `video info` 的 `file-url` 改为 `no-data-url`（[#940](https://github.com/334456777/WeFlow/pull/940)）。
+- `key image-mem` 的进程和密文改由 `pid`、`ciphertext` 选项给出（[#940](https://github.com/334456777/WeFlow/pull/940)）。
+- `chat detail` 同时带 `fast` 和 `extra` 时返回 `400`（[#940](https://github.com/334456777/WeFlow/pull/940)）。
 - 去掉 `runtime info`、`runtime manifest`，`cache list` 的每项不再有 `inUse`（[#129](https://github.com/334456777/WeFlow/issues/129)）。
 - `/health` 增加 `platform` 字段，值为 `windows`、`macos` 或 `linux`。
 
