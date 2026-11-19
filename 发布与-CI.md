@@ -10,7 +10,7 @@
 | `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css` 或构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
-| `bench.yml` | 手动运行、由 release 调用，或每天日本时间 23:30 定时运行 | 测量提交的性能，定时运行处理[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
+| `bench.yml` | 手动运行、由 release 调用，或每天日本时间 23:30 定时运行 | 测量提交的性能，定时运行把新合并的带 `bench` 标签的 PR 排进[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)并测量队列，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
 
 CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
 
