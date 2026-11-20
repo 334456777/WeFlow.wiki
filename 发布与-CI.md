@@ -145,7 +145,6 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 - 两份 README 和 `.agents/skills/` 下各个 skill 的相对链接和锚点有效。
 - 这些文件和 CLAUDE.md 中汉字旁的逗号是全角。
 - 每个 skill 的 `SKILL.md` 符合 Agent Skills 格式：front matter 的 `name` 与目录名相同，由小写字母和数字以单个连字符连接，不超过 64 个字符；`description` 是一行，不超过 1024 个字符。
-- 每个 skill 登记在 CLAUDE.md「Skills」一节的表格中。
 - `AGENTS.md` 和 `.claude/skills` 检出为符号链接，见[开发指南#Windows 上的符号链接](https://github.com/334456777/WeFlow/wiki/开发指南#windows-上的符号链接)。
 
 Wiki 不在主仓库中，由人工同步。
