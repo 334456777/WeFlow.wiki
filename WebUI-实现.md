@@ -138,7 +138,7 @@
 
 ## 设计语言
 
-界面的颜色、底色和阴影由皮肤给出（[#784](https://github.com/334456777/WeFlow/issues/784)）。默认皮肤是新拟态（Neumorphism，[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：所有表面与页面同为中性灰，靠凸起和凹陷的阴影区分层次，选中只靠深浅和加粗表达，不用颜色。另一个皮肤是贴纸，见下文「贴纸皮肤」。
+界面的颜色、底色和阴影由皮肤给出（[#784](https://github.com/334456777/WeFlow/issues/784)）。默认皮肤是新拟态（Neumorphism，[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：所有表面与页面同为中性灰，靠凸起和凹陷的阴影区分层次，选中只靠深浅和加粗表达，不用颜色。另一个皮肤是贴纸，见下文「贴纸皮肤」。各皮肤的令牌、组件和预览见 [WeFlow 设计系统](https://claude.ai/artifact/XD1CaYzWcxznXUU4XkY7pt)，它从 `web/` 的样式整理而成，与代码不一致时以代码为准。
 
 - 令牌分三种（[#192](https://github.com/334456777/WeFlow/issues/192)、[#828](https://github.com/334456777/WeFlow/issues/828)）：
   - 各皮肤共用的令牌：字号、控件高度、圆角、间距、布局、时长和缓动，在 `styles/tokens.css`。
