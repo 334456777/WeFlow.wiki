@@ -31,6 +31,14 @@ WebUI 是 `weflow serve` 的网页界面（[#130](https://github.com/334456777/W
 
 网页把令牌存在当前标签页的 `sessionStorage` 中，并从地址栏去掉。令牌不写入 `localStorage`，也不进入构建产物。收到 HTTP 401 时提示重新输入。
 
+### 双击启动
+
+在 Windows 上双击 `weflow.exe` 等于运行 `weflow serve`（[#986](https://github.com/334456777/WeFlow/issues/986)）：服务启动后在浏览器中打开网页，[serve 的保存设置](https://github.com/334456777/WeFlow/wiki/缓存与配置#serve-的保存设置)照常生效。判断条件是 `weflow` 不带参数，且它的控制台只属于它自己（`GetConsoleProcessList` 只返回本进程）。从资源管理器、开始菜单或「运行」对话框启动时，Windows 为它新建控制台，满足这个条件；从 cmd、PowerShell、Windows Terminal 或 Git Bash 运行时，shell 与它共用控制台，不带参数仍然显示帮助。判断写在 `crates/weflow-cli/src/launch.rs`。
+
+关闭这个窗口就停止服务，收尾过程与 Ctrl+C 相同，见[服务端实现-停止](https://github.com/334456777/WeFlow/wiki/服务端实现#停止)。浏览器中的网页不会关闭，它收到 `bye` 后显示离线。
+
+Linux 和 macOS 不做这个判断，双击时不启动服务。Linux 的文件管理器运行二进制文件时大多不打开终端，启动的服务没有窗口可以关闭。macOS 的 Terminal 运行双击的文件时，进程关系与在终端中输入命令相同，无法区分两者。
+
 ### 静态文件的规则
 
 | 路径 | 行为 |
