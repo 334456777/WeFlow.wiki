@@ -1,10 +1,10 @@
-本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid`、数据库取钥、`key image` 和读取导出已在 macOS 15 上的微信 4.2.0（Intel）真实账号上验证过；Apple Silicon 还没有设备实测（[#851](https://github.com/334456777/WeFlow/issues/851)）。
+本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid`、数据库取钥、`key image` 和读取导出已在 macOS 15 上的微信 4.2.0（Intel）真实账号上验证过；Apple Silicon 尚未在真实微信上实测（[#999](https://github.com/334456777/WeFlow/issues/999)）。
 
 ## 前提
 
 - macOS，已安装 Mac 版微信 4.x，并在这台 Mac 上登录过要导出的账号。图片密钥要用账号中的图片缩略图验证，因此至少收发过一张图片。
 - 取数据库密钥要用 `sudo` 运行：WeFlow 在登录时从微信进程读取密钥（ARM64 通过 `ptrace` 附加，Intel 使用系统自带的 DTrace）。Intel Mac 还需要用 `csrutil status` 确认 SIP 已关闭，修改 SIP 后要重启；DTrace 位于 `/usr/sbin/dtrace`。系统拒绝附加或 DTrace 权限不足时的处理见 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)。
-- Intel Mac 使用 DTrace 读取数据库密钥；Apple Silicon 的 ARM64 路径还没有设备实测。取图片密钥与架构无关。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
+- Intel Mac 使用 DTrace 读取数据库密钥；Apple Silicon 的 ARM64 路径尚未在真实微信上实测。取图片密钥与架构无关。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
 
 ## 安装
 
