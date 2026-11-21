@@ -78,7 +78,7 @@ weflow chat sessions
 weflow export messages <会话 ID> --format html --out chat.html
 ```
 
-`db test` 输出 `connected: true` 即可读取。会话 ID 是私聊对方的 wxid，或群聊的 `…@chatroom`。导出其他格式、筛选日期、连同媒体导出见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出)。带媒体导出时要注意：
+`db test` 输出打开的账号目录（`accountDir`）即可读取，打不开时报告原因。会话 ID 是私聊对方的 wxid，或群聊的 `…@chatroom`。导出其他格式、筛选日期、连同媒体导出见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出)。带媒体导出时要注意：
 
 - 没有在微信中打开过的图片只有缩略图，导出结果的 `thumbOnly` 计入这些图片；在微信中打开后重新导出即可得到普通尺寸的图。
 - 文件消息要先在微信中下载，否则计入 `missing`。

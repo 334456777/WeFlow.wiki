@@ -26,7 +26,7 @@
 | 静默（`silence`） | 扫描长时间没有联系的会话（`runSilenceScan`），`serve --insight` 启动 3 分钟后第一次扫描，之后默认每 4 小时一次，静默默认 3 天算长时间没有联系 |
 | 活动 | 分析最近的活动，每次调用最多处理一个会话，遵守冷却时间（`analyzeRecentActivity`），`serve --insight` 每 5 秒检查一次，冷却时间默认 120 分钟 |
 
-只有 `ai_insight_enabled` 为 `true` 时引擎才工作，`insight scan` 同样受这个开关限制，`insight test` 和 `insight trigger` 不受限制。可以处理的会话由 `aiInsightFilterMode` 和 `aiInsightFilterList` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
+只有 `ai_insight_enabled` 为 `true` 时引擎才工作，`insight scan` 同样受这个开关限制，`insight test` 和 `insight trigger` 不受限制。可以处理的会话由 `ai_insight_filter_mode` 和 `ai_insight_filter_list` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
 
 ## 生成
 
@@ -38,9 +38,9 @@
 4. 可选的社交内容：绑定 UID 的公开微博。
 5. 提问部分。
 
-最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `aiInsightAllowContext`、`aiInsightAllowMomentsContext`、`aiInsightAllowSocialContext` 开启。不发送聊天内容时，模型通常只收到提问部分和当前时间，几乎总是回答 `SKIP`；`aiInsightAllowContext` 关闭时，`insight trigger` 遇到 `SKIP` 的报错说明没有发送聊天内容，并给出开启的命令 `weflow config set aiInsightAllowContext true`。
+最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `ai_insight_allow_context`、`ai_insight_allow_moments_context`、`ai_insight_allow_social_context` 开启。不发送聊天内容时，模型通常只收到提问部分和当前时间，几乎总是回答 `SKIP`；`ai_insight_allow_context` 关闭时，`insight trigger` 遇到 `SKIP` 的报错说明没有发送聊天内容，并给出开启的命令 `weflow config set ai_insight_allow_context true`。
 
-默认提示词跟随 CLI 的语言，`aiInsightSystemPrompt` 可以替换它。模型回答 `SKIP`（或以 `SKIP` 开头）时不保存记录。
+默认提示词跟随 CLI 的语言，`ai_insight_system_prompt` 可以替换它。模型回答 `SKIP`（或以 `SKIP` 开头）时不保存记录。
 
 ## 模型接口
 
@@ -63,7 +63,7 @@
 
 两种格式都不发送 `temperature`：Anthropic 的 2026-10-21 版本拒绝它，OpenAI 的推理模型只接受默认值。`insight test` 每次请求最多等 30 秒，生成见解和足迹总结最多等 60 秒。
 
-`config profiles` 只显示 API Key 是否已设置，不显示其内容。未配置 API Key 时，`insight test` 按错误处理：`success` 为 `false`，退出码非零。
+`config profiles` 只显示 API Key 是否已设置，不显示其内容。未配置 API Key 时，`insight test` 失败，退出码非零。
 
 ### 错误与重试
 
@@ -99,7 +99,7 @@ WeFlow 7.0.0 及更早的版本把所有账号的记录写在 `WEFLOW_HOME/weflo
 
 ## 推送
 
-配置 `aiInsightTelegramEnabled`、`aiInsightTelegramToken` 和 `aiInsightTelegramChatIds`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 以警告报告失败的聊天 ID 和原因，带 `--json` 时为 `warning` 事件。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的事件中。
+配置 `ai_insight_telegram_enabled`、`ai_insight_telegram_token` 和 `ai_insight_telegram_chat_ids`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 以警告报告失败的聊天 ID 和原因，带 `--json` 时为 `warning` 事件。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的事件中。
 
 ## 隐私
 
