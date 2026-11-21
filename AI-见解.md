@@ -17,7 +17,7 @@
 | `insight clear` | 删除记录；`--session`、`--start`、`--end` 限定范围，不带时全部删除 |
 | `insight today-stats` | 当日触发次数，只在运行中的 `serve --insight` 内有意义 |
 | `insight footprint` | 足迹统计，`--start`、`--end` 是本地时间的 `YYYY-MM-DD` |
-| `insight footprint-summary <JSON>` | 足迹的 AI 总结，JSON 为 `{rangeLabel, summary, privateSegments, mentionGroups}` |
+| `insight footprint-summary <JSON>` | 足迹的 AI 总结，JSON 为 `{range_label, summary, private_segments, mention_groups}`，键名与 `insight footprint` 的回答相同，每个会话和群另带 `display_name` |
 
 ## 触发条件
 

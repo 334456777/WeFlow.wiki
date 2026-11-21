@@ -346,6 +346,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 
 - 回答的 `data` 中去掉恒定不变的字段：见解、语音、媒体文件、朋友圈和导出的回答里的 `success`，`insight get` 和 `insight mark-read` 的 `error`，`image decrypt`、`resolve-cache` 的 `hasUpdate`，`db test` 的 `connected`，`key image` 的 `aesVerified`，足迹 `diagnostics` 的 `fallback_used`，群成员统计的 `sentMessages` 和 `receivedMessages`。`insight mark-read` 回答标为已读的记录 `id`，`insight get` 的 `record` 总是存在，`image resolve-batch` 的每一行以有无 `localPath` 区分成败（[#1020](https://github.com/334456777/WeFlow/issues/1020)）。
 - 去掉只读数据库层总是拒绝的 `chat update-message`、`chat delete-message`、`chat mark-read`、`chat anti-revoke`（包括 `sessions`）、`sns block-delete` 和 `sns delete`，`/openapi.json` 不再有 `x-weflow-refused` 标记，错误码 `unsupported`（HTTP `501`）随之去掉（[#1022](https://github.com/334456777/WeFlow/issues/1022)、[#1024](https://github.com/334456777/WeFlow/issues/1024)）。
+- `insight footprint-summary` 的 JSON 一律用 snake_case：`range_label`、`private_segments`、`mention_groups`，每一项的 `display_name`（[#1030](https://github.com/334456777/WeFlow/issues/1030)）。
 - 配置键一律是蛇形写法：去掉 `dbPath`、`myWxid` 等桌面版的驼峰写法，AI 见解、足迹、消息推送、原图自动下载和统计的键使用蛇形名称（如 `ai_insight_allow_context`、`auto_download_whitelist`），见[设置值的规则](https://github.com/334456777/WeFlow/wiki/缓存与配置#设置值的规则)（[#1021](https://github.com/334456777/WeFlow/issues/1021)）。
 
 提升到 3 的改动：
