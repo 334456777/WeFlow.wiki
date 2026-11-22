@@ -123,7 +123,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 参数中含 NUL 字节时，服务端在启动子进程之前以 `400` `invalid_arguments` 拒绝，因为命令行无法携带这个字节。
 
-计数和时间的参数（`limit`、`offset`、`cursor`、`since`、`start`、`end`）为负数、`chat resources` 和 `chat media-stream` 的 `type` 不是列出的取值、`chat message` 的 `server-id` 不是十进制数字时，同样以 `400` `invalid_arguments` 拒绝。
+计数和时间的参数（`limit`、`offset`、`cursor`、`since`、`start`、`end`）为负数、`chat resources` 和 `chat media-stream` 的 `type` 不是列出的取值、`chat message` 的 `server-id` 不是十进制数字、`group member-messages` 的 `limit` 不在 1 到 100 之内时，同样以 `400` `invalid_arguments` 拒绝。
 
 服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`，请求体过大时为 `413`）、`busy`（`429`）。
 
@@ -352,7 +352,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 配置键一律是蛇形写法：去掉 `dbPath`、`myWxid` 等桌面版的驼峰写法，AI 见解、足迹、消息推送、原图自动下载和统计的键使用蛇形名称（如 `ai_insight_allow_context`、`auto_download_whitelist`），见[设置值的规则](https://github.com/334456777/WeFlow/wiki/缓存与配置#设置值的规则)（[#1021](https://github.com/334456777/WeFlow/issues/1021)）。
 - `config set current_profile` 对新档案名返回 `400`：空名称，含 `.`、`/`、`\` 或控制字符，或是键名、`profiles`、`serve`、`extra`、`config_path`；`no_progress` 的值不是布尔写法时同样返回 `400`，见[配置档案](https://github.com/334456777/WeFlow/wiki/缓存与配置#配置档案)（[#1042](https://github.com/334456777/WeFlow/issues/1042)、[#1043](https://github.com/334456777/WeFlow/issues/1043)）。
 - `report annual generate`、`report dual generate` 的 `year` 只接受 0（所有年份）或 1970–2100，其余返回 `400`（[#1045](https://github.com/334456777/WeFlow/issues/1045)）。
-- 参数范围变严：`limit`、`offset`、`cursor`、`since`、`start`、`end`、`chat group-hint` 的 `set` 为负数时返回 `400`；`chat resources`、`chat media-stream` 的 `type` 不是列出的取值时返回 `400`；`chat message` 的 `server-id` 不是十进制数字、`chat image-data`、`image-info` 指向不是图片的消息、`chat voice-data` 查到的消息不是语音时返回 `400`；`group ranking`、`analytics rankings` 的 `limit=0` 返回全部（[#1047](https://github.com/334456777/WeFlow/issues/1047)）。
+- 参数范围变严：`limit`、`offset`、`cursor`、`since`、`start`、`end`、`chat group-hint` 的 `set` 为负数时返回 `400`；`chat resources`、`chat media-stream` 的 `type` 不是列出的取值时返回 `400`；`chat message` 的 `server-id` 不是十进制数字、`chat image-data`、`image-info` 指向不是图片的消息、`chat voice-data` 查到的消息不是语音时返回 `400`；`group member-messages` 的 `limit` 不在 1 到 100 之内时返回 `400`（[#1067](https://github.com/334456777/WeFlow/issues/1067)）；`group ranking`、`analytics rankings` 的 `limit=0` 返回全部（[#1047](https://github.com/334456777/WeFlow/issues/1047)）。
 
 提升到 3 的改动：
 
