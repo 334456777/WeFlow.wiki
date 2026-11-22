@@ -127,7 +127,7 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 
 网页与二进制分开发布（[#148](https://github.com/334456777/WeFlow/issues/148)），与 weflow 同时发布时的顺序见[发版步骤](https://github.com/334456777/WeFlow/wiki/发布与-CI#发版步骤)。只发布网页时，提高 `web/package.json` 的 `version` 后推送 tag `web-v<版本>`，或手动运行 *WebUI release*。
 
-`web-release.yml` 用 [`web-release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/web-release-check.sh) 校验版本与 `web/package.json` 一致、这个版本尚未发布，构建后打成 zip，再用 ORAS 发布到 `ghcr.io/334456777/weflow-web:<版本>`。已发布的版本拒绝覆盖。
+`web-release.yml` 用 [`web-release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/web-release-check.sh) 校验版本与 `web/package.json` 一致、这个版本尚未发布，构建后打成 zip，再用 ORAS 发布到 `ghcr.io/334456777/weflow-web:<版本>`。已发布的版本拒绝覆盖：只有 GHCR 明确回答没有这个版本时才继续，查询出错（网络、登录、5xx）时重试三次后中止，并在日志里给出 oras 的报错，不推送。
 
 `package.json` 的 `weflow.apiVersion` 和 `minBackendVersion` 声明需要的 API，构建时写入 `dist/weflow-web.json` 和 manifest。`weflow web` 和 `serve` 下载时的校验方式见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#网页的版本)。
 
