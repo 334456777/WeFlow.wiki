@@ -125,7 +125,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 计数和时间的参数（`limit`、`offset`、`cursor`、`since`、`start`、`end`）为负数、`chat resources` 和 `chat media-stream` 的 `type` 不是列出的取值、`chat message` 的 `server-id` 不是十进制数字、`group member-messages` 的 `limit` 不在 1 到 100 之内时，同样以 `400` `invalid_arguments` 拒绝。
 
-服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`，请求体过大时为 `413`）、`busy`（`429`）。
+服务端自己的错误使用相同的格式：`unauthorized`（`401`）、`invalid_host`（`403`）、`not_found`（`404`）、`method_not_allowed`（`405`）、`invalid_arguments`（`400`，请求体过大时为 `413`）、`busy`（`429`）。它们的 `message` 与命令的报错一样使用服务端的语言（[#1090](https://github.com/334456777/WeFlow/issues/1090)）。
 
 ### 体积
 
