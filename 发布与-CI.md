@@ -116,6 +116,8 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 
 各行使用 issue 和 PR 的标题，其中代码之外的 `@名字` 放进反引号：GitHub 将发布说明中的 `@名字` 识别为提及，并把同名账号列入发布页的 Contributors，代码中的文字则不构成提及。
 
+读取某个 PR 的 GitHub 调用失败（网络、限流、5xx）时重试两次，仍失败则带 `::error::` 中止「Write the changelog」一步，不会少列条目；编号不是 PR（直接推送的提交标题以 issue 编号结尾）的跳过。
+
 手动运行时勾选 `bench`，会在发布之后调用 `bench.yml`，测量 `bench_base` 和新 tag（[#516](https://github.com/334456777/WeFlow/issues/516)、[#601](https://github.com/334456777/WeFlow/issues/601)）：
 
 - `bench_base` 留空时使用上一个版本，正式版对比上一个正式版。
