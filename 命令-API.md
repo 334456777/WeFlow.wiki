@@ -257,7 +257,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 ### 通讯录
 
-`chat contacts` 带 `parsed=true` 时返回桌面版样式的通讯录：只含好友、群聊、公众号和曾经的好友，每一项有 `type`（`friend`、`group`、`official`、`former_friend`）、`displayName`、`remark`、`nickname`、`alias`、`labels`、`region`、`detailDescription`（签名）、`avatarUrl`，最近聊过的排在前面。
+`chat contacts` 带 `parsed=true` 时返回桌面版样式的通讯录：只含好友、群聊、公众号和曾经的好友，不含账号自己（微信把自己那一行存成与好友相同的 `local_type` 1），每一项有 `type`（`friend`、`group`、`official`、`former_friend`）、`displayName`、`remark`、`nickname`、`alias`、`labels`、`region`、`detailDescription`（签名）、`avatarUrl`，最近聊过的排在前面。
 
 `export contacts` 也接受 `parsed=true`，再加 `kind`（可重复）可以只导出这几类。
 
