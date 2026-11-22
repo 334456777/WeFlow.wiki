@@ -246,7 +246,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 | `since=<Unix 秒>` | 从这个时间在聊天顺序中的位置开始最早的若干条，仍按最新在前排列 |
 | `parsed=true` | 按桌面版的方式解析 |
 
-`parsed=true` 时每条消息包含 `localType`、`parsedContent`、引用（`quotedContent`、`quotedSender`）、媒体标识（`imageMd5`、`videoMd5`、`voiceDurationSeconds`、`emojiCdnUrl`）以及链接、文件、名片、位置、视频号、聊天记录等信息，app 消息的种类在 `appMsgKind`：
+`parsed=true` 时每条消息包含 `localType`、`parsedContent`、引用（`quotedContent`、`quotedSender`）、媒体标识（`imageMd5`、`videoMd5`、`voiceDurationSeconds`、`emojiCdnUrl`）以及链接、文件、名片、位置、视频号、聊天记录等信息，app 消息的种类在 `appMsgKind`（图片、语音、视频、表情和位置不是 app 消息，在这里和 `chat resources`、`chat message` 中都没有这个字段，[#1074](https://github.com/334456777/WeFlow/issues/1074)）：
 
 - `serverId` 是十进制字符串，因为微信的 ID 可能超过 2^53。
 - `messageKey` 在任何机器上都相同，只写数据库的名字（`message_0`），不写路径（[#443](https://github.com/334456777/WeFlow/issues/443)）。
