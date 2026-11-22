@@ -349,6 +349,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - `insight footprint-summary` 的 JSON 一律用 snake_case：`range_label`、`private_segments`、`mention_groups`，每一项的 `display_name`（[#1030](https://github.com/334456777/WeFlow/issues/1030)）。
 - 配置键一律是蛇形写法：去掉 `dbPath`、`myWxid` 等桌面版的驼峰写法，AI 见解、足迹、消息推送、原图自动下载和统计的键使用蛇形名称（如 `ai_insight_allow_context`、`auto_download_whitelist`），见[设置值的规则](https://github.com/334456777/WeFlow/wiki/缓存与配置#设置值的规则)（[#1021](https://github.com/334456777/WeFlow/issues/1021)）。
 - `config set current_profile` 对新档案名返回 `400`：空名称，含 `.`、`/`、`\` 或控制字符，或是键名、`profiles`、`serve`、`extra`、`config_path`；`no_progress` 的值不是布尔写法时同样返回 `400`，见[配置档案](https://github.com/334456777/WeFlow/wiki/缓存与配置#配置档案)（[#1042](https://github.com/334456777/WeFlow/issues/1042)、[#1043](https://github.com/334456777/WeFlow/issues/1043)）。
+- `report annual generate`、`report dual generate` 的 `year` 只接受 0（所有年份）或 1970–2100，其余返回 `400`（[#1045](https://github.com/334456777/WeFlow/issues/1045)）。
 
 提升到 3 的改动：
 
