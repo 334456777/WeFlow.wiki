@@ -57,7 +57,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `GET` | 读取（可能写入可重建的缓存）：`config path/list/get`、`db *`、`chat sessions/messages/search/…`、`analytics *`、`group list/members/…`、`sns timeline/…`、`biz *`、`cache list` 等 |
 | `POST` | 执行任务或写文件：`export *`、`report * generate`、`key *`、`backup create/restore`、`chat voice-data/image-data/video-data/…`、`sns export/media/…`、`image decrypt`、`insight test/trigger/scan` 等 |
 | `PUT` | 修改设置：`config set`、`lang`、`web use`、`insight mark-read`，以及带 `set` 的 `analytics excluded` 和 `chat group-hint` |
-| `DELETE` | 删除：`config unset/clear`、`cache clear/clear-account`、`web prune`、`insight clear` |
+| `DELETE` | 删除：`config unset/clear/remove-profile`、`cache clear/clear-account`、`web prune`、`insight clear` |
 
 完整的表是 [`serve_api/rules.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/src/serve_api/rules.rs) 中的 `METHODS`，有测试保证它与命令树一致。
 
@@ -348,6 +348,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 去掉只读数据库层总是拒绝的 `chat update-message`、`chat delete-message`、`chat mark-read`、`chat anti-revoke`（包括 `sessions`）、`sns block-delete` 和 `sns delete`，`/openapi.json` 不再有 `x-weflow-refused` 标记，错误码 `unsupported`（HTTP `501`）随之去掉（[#1022](https://github.com/334456777/WeFlow/issues/1022)、[#1024](https://github.com/334456777/WeFlow/issues/1024)）。
 - `insight footprint-summary` 的 JSON 一律用 snake_case：`range_label`、`private_segments`、`mention_groups`，每一项的 `display_name`（[#1030](https://github.com/334456777/WeFlow/issues/1030)）。
 - 配置键一律是蛇形写法：去掉 `dbPath`、`myWxid` 等桌面版的驼峰写法，AI 见解、足迹、消息推送、原图自动下载和统计的键使用蛇形名称（如 `ai_insight_allow_context`、`auto_download_whitelist`），见[设置值的规则](https://github.com/334456777/WeFlow/wiki/缓存与配置#设置值的规则)（[#1021](https://github.com/334456777/WeFlow/issues/1021)）。
+- `config set current_profile` 对新档案名返回 `400`：空名称，含 `.`、`/`、`\` 或控制字符，或是键名、`profiles`、`serve`、`extra`、`config_path`；`no_progress` 的值不是布尔写法时同样返回 `400`，见[配置档案](https://github.com/334456777/WeFlow/wiki/缓存与配置#配置档案)（[#1042](https://github.com/334456777/WeFlow/issues/1042)、[#1043](https://github.com/334456777/WeFlow/issues/1043)）。
 
 提升到 3 的改动：
 
