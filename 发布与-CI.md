@@ -63,7 +63,7 @@ gh workflow run release.yml --ref <分支> -f tag=test.<名称>
 
 ## 发布 weflow
 
-`release.yml` 依次执行 prepare → build → test → release。
+`release.yml` 依次执行 prepare → licenses → build → test → release。
 
 ### 版本与 tag
 
@@ -92,14 +92,21 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 
 ### 打包
 
-每个压缩包包含 `weflow` 程序、`README.md`、`README.zh-CN.md` 和 `LICENSE`，并附 `.sha256` 文件。打包时文件属主设为 `0:0`，以 root 解压时不会还原无关的 UID（[#125](https://github.com/334456777/WeFlow/issues/125)）。
+每个压缩包包含 `weflow` 程序、`README.md`、`README.zh-CN.md`、`LICENSE` 和 `licenses` 文件夹，并附 `.sha256` 文件。打包时文件属主设为 `0:0`，以 root 解压时不会还原无关的 UID（[#125](https://github.com/334456777/WeFlow/issues/125)）。
+
+`licenses` 文件夹是程序中所含第三方代码的许可证（[#1111](https://github.com/334456777/WeFlow/issues/1111)），由 licenses 任务生成一次，各平台的包共用：
+
+- [`third-party-licenses.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/third-party-licenses.sh) 用 cargo-about 按 [`.github/about/`](https://github.com/334456777/WeFlow/tree/main/.github/about) 的配置列出 6 个发布目标链接的全部 crate，与各自许可证的全文一起写成 `THIRD-PARTY-LICENSES.html`。
+- 程序内置的 C 库各有自己的许可文件，脚本从它们的源码复制过来：SILK SDK（`silk.txt`）、Zstandard、bzip2、XZ Utils 和 mimalloc。SQLite 属于公有领域，清单里只有一句说明。
+- `about.toml` 的 `accepted` 列出可以随程序分发的许可证。依赖的许可证不在其中或无法确定时，licenses 任务失败，发布停止：先确认这个许可证允许随二进制分发，再加进列表。
+- weflow 的 JPEG 编码器沿用 IJG 的整数 DCT 和量化表的缩放方法，IJG 的许可要求随程序声明「this software is based in part on the work of the Independent JPEG Group」：两份 README 的知识产权一节和 `THIRD-PARTY-LICENSES.html` 都写有这句话。
 
 ### 测试
 
 在每个平台上运行测试，并由 [`release-check.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/release-check.sh) 校验：
 
 - 压缩包的 SHA-256。
-- 压缩包的内容完整。
+- 压缩包的内容完整，包括 `licenses/THIRD-PARTY-LICENSES.html`。
 - 包里的 `weflow --version` 与 tag 一致。
 - Windows 包里的 `weflow.exe` 不导入 `VCRUNTIME*`、`MSVCP*`（`llvm-objdump -p`）。
 
