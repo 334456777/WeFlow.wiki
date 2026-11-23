@@ -146,7 +146,7 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 
 | 依赖 | 修改 | 上游合并后 |
 |---|---|---|
-| `heic-rs` | 补上 4:2:2、4:4:4 帧内解码 | 换回 crates.io |
+| `heic-rs` | 补上 4:2:2、4:4:4 帧内解码；收集帧内预测的参考样本时，当前块的 z 扫描地址和所在的编码树块每块只算一次（[#1103](https://github.com/334456777/WeFlow/issues/1103)，只在 fork 上） | 上游发布含这两项的版本后换回 crates.io |
 | `sha2` | SHA-512 的 AVX2 后端同时启用 BMI1/BMI2（[RustCrypto/hashes#940](https://github.com/RustCrypto/hashes/pull/940)） | 换回 crates.io |
 
 ## 文档检查
