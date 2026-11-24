@@ -11,30 +11,29 @@
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行、由 release 调用，或每晚的夜间运行（runner 所在电脑的计划任务在日本时间 23:25 发起，23:30 起测量） | 测量提交的性能，夜间运行把新合并的带 `bench` 标签的 PR 排进[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)并测量队列，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
-| `claude.yml` | 新建的 issue 的标题或正文、issue 和 PR 的评论、PR 的评审或行内评论中出现 `@claude`，或手动运行（给出 issue 或 PR 的编号和问题，可换模型）。只回应对仓库有写权限的用户；fork 的 PR 上的评审和行内评论拿不到 secret，不触发，在 PR 的对话里提问 | [`.github/claude`](https://github.com/334456777/WeFlow/tree/main/.github/claude) 用 Claude Agent SDK 运行 Claude Code，以 github-actions[bot] 在原处回复（行内评论在原线程中回复）：开始时给提问加 👀，回答末尾写模型名和运行记录的链接，没有回答时回复「没有回答」和原因。接口、模型和 API Key 在仓库的 Actions 变量和 secret 中配置（见 [claude.yml 的配置](https://github.com/334456777/WeFlow/wiki/发布与-CI#claudeyml-的配置)），目前是 DeepSeek 的 Anthropic 兼容接口上的 `deepseek-flash[1m]`。Claude Code 只读：工作目录是默认分支的检出，PR 的最新提交取到本地分支 `pr` 而不检出；能用的命令是 Claude Code 内置的只读命令和 `gh` 的只读子命令，其余工具调用被拒绝，并以警告写进日志 |
+| `claude.yml` | 新建的 issue 的标题或正文、issue 和 PR 的评论、PR 的评审或行内评论中出现 `@claude`，或手动运行（给出 issue 或 PR 的编号和问题，可选模型别名 `opus` 或 `sonnet`）。只回应对仓库有写权限的用户；fork 的 PR 上的评审和行内评论拿不到 secret，不触发，在 PR 的对话里提问 | [`.github/claude`](https://github.com/334456777/WeFlow/tree/main/.github/claude) 用 Claude Agent SDK 运行 Claude Code，以 github-actions[bot] 在原处回复（行内评论在原线程中回复）：开始时给提问加 👀，回答末尾写模型名和运行记录的链接，没有回答时回复「没有回答」和原因。接口、模型和 API Key 在仓库的 Actions 变量和 secret 中配置（见 [claude.yml 的配置](https://github.com/334456777/WeFlow/wiki/发布与-CI#claudeyml-的配置)），目前是 DeepSeek 的 Anthropic 兼容接口上的 `deepseek-flash[1m]`。Claude Code 只读：工作目录是默认分支的检出，PR 的最新提交取到本地分支 `pr` 而不检出；能用的命令是 Claude Code 内置的只读命令和 `gh` 的只读子命令，其余工具调用被拒绝，并以警告写进日志 |
 
 CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
 
 ## claude.yml 的配置
 
-`claude.yml` 不在文件里写接口和模型：仓库的每个 Actions 变量（Settings → Secrets and variables → Actions → Variables）都以同名环境变量交给 Claude Code，API Key 放在 secret 中。改这些值不用改文件，下一次提问就生效。
+`claude.yml` 不在文件里写接口和模型：仓库的每个 Actions 变量（Settings → Secrets and variables → Actions → Variables）都以同名环境变量交给 Claude Code，API Key 放在 secret 中。改这些值不用改文件，下一次提问就生效。Claude Code 用模型别名 `opus` 回答，手动运行时可选 `sonnet`，不使用子代理。
 
 | 名称 | 种类 | 目前的值 | 作用 |
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | secret | DeepSeek 的 API Key | 以 `x-api-key` 请求头发送；只接受 `Authorization: Bearer` 的接口用 secret `ANTHROPIC_AUTH_TOKEN` |
 | `ANTHROPIC_BASE_URL` | 变量 | `https://api.deepseek.com/anthropic` | 接口地址，不设时为 Claude API |
-| `ANTHROPIC_MODEL` | 变量 | `deepseek-flash[1m]` | 回答用的模型，`[1m]` 表示上下文为 100 万 token；手动运行时可另行指定 |
-| `ANTHROPIC_DEFAULT_OPUS_MODEL`、`ANTHROPIC_DEFAULT_SONNET_MODEL` | 变量 | `deepseek-flash[1m]` | 别名 `opus`、`sonnet` 对应的模型 |
-| `ANTHROPIC_DEFAULT_HAIKU_MODEL` | 变量 | `deepseek-flash` | 别名 `haiku` 和后台任务的模型 |
-| `CLAUDE_CODE_SUBAGENT_MODEL` | 变量 | `deepseek-flash` | 子代理的模型 |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL` | 变量 | `deepseek-flash[1m]` | 别名 `opus` 对应的模型，即回答用的模型；`[1m]` 表示上下文为 100 万 token。不设时为 Claude Code 默认的 Opus 模型 |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | 变量 | `deepseek-flash[1m]` | 别名 `sonnet` 对应的模型，手动运行选 `sonnet` 时使用。不设时为 Claude Code 默认的 Sonnet 模型 |
 | `CLAUDE_CODE_EFFORT_LEVEL` | 变量 | `max` | effort |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | 变量 | `786432` | 上下文达到这个 token 数时自动压缩 |
 | `CLAUDE_CODE_MAX_RETRIES` | 变量 | `5` | 请求失败时的重试次数；按 Claude Code 的默认次数，被拒绝的 Key 约 4 分钟后才报错 |
 
 - 模型相关的值取自 DeepSeek 的 [Claude Code 接入文档](https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code)。Claude Code 的其他环境变量（如 `API_TIMEOUT_MS`）同样以同名变量设置。
+- 后台任务（如处理 WebFetch 取回的网页）使用别名 `haiku`。没有设置 `ANTHROPIC_DEFAULT_HAIKU_MODEL` 时，Claude Code 发送 Claude Haiku 的模型名，DeepSeek 把以 `claude-haiku` 开头的模型名映射到 `deepseek-flash`。
 - 变量的值会出现在运行记录中，密钥只放在 secret 里。
 - 变量不覆盖工作流自己设置的环境变量。`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`（Claude 运行的命令中没有 API Key）、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`、`CLAUDE_CODE_DISABLE_AUTO_MEMORY` 固定在工作流中。
-- 使用 Claude API：secret `ANTHROPIC_API_KEY` 设为 Claude API 的 Key；删除变量 `ANTHROPIC_BASE_URL`、三个 `ANTHROPIC_DEFAULT_*_MODEL`、`CLAUDE_CODE_SUBAGENT_MODEL` 和 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`；`ANTHROPIC_MODEL` 设为 Claude 的模型（如 `claude-opus-5-5`），`CLAUDE_CODE_EFFORT_LEVEL` 按费用设定。
+- 使用 Claude API：secret `ANTHROPIC_API_KEY` 设为 Claude API 的 Key；删除变量 `ANTHROPIC_BASE_URL`、`ANTHROPIC_DEFAULT_OPUS_MODEL`、`ANTHROPIC_DEFAULT_SONNET_MODEL` 和 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`，两个别名即为 Claude Code 默认的 Opus 和 Sonnet 模型；`CLAUDE_CODE_EFFORT_LEVEL` 按费用设定。
 
 ## 合并的条件
 
