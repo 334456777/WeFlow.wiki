@@ -11,7 +11,7 @@
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行、由 release 调用，或每晚的夜间运行（runner 所在电脑的计划任务在日本时间 23:25 发起，23:30 起测量） | 测量提交的性能，夜间运行把新合并的带 `bench` 标签的 PR 排进[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)并测量队列，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
-| `claude.yml` | 新建的 issue、评论、评审或行内评论中出现 `@claude`，或手动运行。只回应有写权限的用户；fork 的 PR 上的评审和行内评论拿不到 secret，不触发 | [`.github/claude`](https://github.com/334456777/WeFlow/tree/main/.github/claude) 用 Claude Agent SDK 运行只读的 Claude Code，以 github-actions[bot] 在原处回复：开始时加 👀，末尾写模型名和运行记录的链接，失败时回复「没有回答」和原因；被拒绝的工具调用写进日志。配置见 [claude.yml 的配置](https://github.com/334456777/WeFlow/wiki/发布与-CI#claudeyml-的配置) |
+| `claude.yml` | 新建的 issue、评论、评审或行内评论中出现 `@claude`，或手动运行。只回应有写权限的用户；fork 的 PR 上的评审和行内评论拿不到 secret，不触发 | [`.github/claude`](https://github.com/334456777/WeFlow/tree/main/.github/claude) 用 Claude Agent SDK 运行只读的 Claude Code，以 weflow-bot[bot] 在原处回复：开始时加 👀，末尾写模型名和运行记录的链接，失败时回复「没有回答」和原因；被拒绝的工具调用写进日志。配置见 [claude.yml 的配置](https://github.com/334456777/WeFlow/wiki/发布与-CI#claudeyml-的配置) |
 
 CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
 
@@ -28,6 +28,8 @@ CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://gith
 | `CLAUDE_CODE_MAX_RETRIES` | `5` | `5` |
 
 DeepSeek 一列取自它的 [Claude Code 接入文档](https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code)。不设 `CLAUDE_CODE_MAX_RETRIES` 时，被拒绝的 Key 约 4 分钟后才报错。
+
+回复由 GitHub App weflow-bot 发出：它安装在本仓库，有 issue 和 PR 的读写权限；变量 `WEFLOW_BOT_CLIENT_ID` 是它的 Client ID，secret `WEFLOW_BOT_PRIVATE_KEY` 是它的私钥。作业自己的令牌只读。
 
 ## 合并的条件
 
