@@ -11,7 +11,7 @@
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
 | `web-release.yml` | 推送 `web-v<版本>` tag 或手动运行 | 发布 WebUI 到 GHCR |
 | `bench.yml` | 手动运行、由 release 调用，或每晚的夜间运行（runner 所在电脑的计划任务在日本时间 23:25 发起，23:30 起测量） | 测量提交的性能，夜间运行把新合并的带 `bench` 标签的 PR 排进[夜间队列](https://github.com/334456777/WeFlow/wiki/测试与基准#夜间队列)并测量队列，见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#持续基准benchyml) |
-| `claude.yml` | 新建或被指派的 issue 的标题或正文、issue 和 PR 的评论、PR 的评审或行内评论中出现 `@claude` | 由 [claude-code-action](https://github.com/anthropics/claude-code-action) 运行 Claude Code，经仓库上安装的 Claude GitHub App 以 `claude[bot]` 在原处回复；只回应对仓库有写权限的用户，其他用户和机器人的提及被跳过。以 Workload Identity Federation 登录 Claude API：用作业的 GitHub OIDC 令牌换取访问令牌，仓库不保存 API Key，Claude Console 中的联邦规则决定接受哪个仓库的令牌 |
+| `claude.yml` | 新建的 issue 的标题或正文、issue 和 PR 的评论、PR 的评审或行内评论中出现 `@claude`，或手动运行（给出 issue 或 PR 的编号和问题，可换模型）。只回应对仓库有写权限的用户；fork 的 PR 上的评审和行内评论拿不到 secret，不触发，在 PR 的对话里提问 | [`.github/claude`](https://github.com/334456777/WeFlow/tree/main/.github/claude) 用 Claude Agent SDK 运行 Claude Code，以 github-actions[bot] 在原处回复（行内评论在原线程中回复）：开始时给提问加 👀，回答末尾写模型名和运行记录的链接，没能回答时回复「没能回答」和原因。模型是 DeepSeek 的 Anthropic 兼容接口上的 `deepseek-flash[1m]`，effort `max`，API Key 为 secret `DEEPSEEK_API_KEY`。Claude Code 只读：工作目录是默认分支的检出，PR 的最新提交取到本地分支 `pr` 而不检出；能用的命令是 Claude Code 内置的只读命令和 `gh` 的只读子命令，其余工具调用被拒绝，并以警告写进日志 |
 
 CI 使用的 Rust 和 Bun 版本与本地相同，见[开发指南](https://github.com/334456777/WeFlow/wiki/开发指南#工具链)。
 
