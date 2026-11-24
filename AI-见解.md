@@ -91,9 +91,11 @@
 
 记录保存在 `WEFLOW_HOME` 的 `insights/` 下，每个账号一个文件（[#1014](https://github.com/334456777/WeFlow/issues/1014)）：配置了 `wxid` 时为 `<wxid>.json`；没有配置时为 `db-<哈希>.json`（数据目录路径 SHA-1 的前 16 位十六进制），两者都没有时为 `default.json`。文件名中 ASCII 字母、数字、`_` 和 `-` 以外的字符换成 `_`。每条记录带有所属账号（`accountScope`，如 `wxid:<wxid>`），文件名相同的两个账号共用一个文件，`insight` 命令只读到、只删除各自的记录。每个账号保留最新的 1000 条。
 
-记录是模型生成的内容，不能像缓存那样重新生成，因此不跟随 `cache_path`，`cache clear` 也不删除它们。`insight clear` 删除当前账号中符合条件的记录，`cache clear-account` 删除当前账号的整个文件，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#缓存)。记录中含有发给模型的提示词和聊天内容，在 Linux 和 macOS 上，新建的 `insights/` 和记录文件只允许所有者访问。
+记录是模型生成的内容，不能像缓存那样重新生成，因此不跟随 `cache_path`，`cache clear` 也不删除它们。`insight clear` 删除当前账号中符合条件的记录，`cache clear-account` 删除当前账号的整个文件，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#缓存)。记录中含有发给模型的提示词和聊天内容，在 Linux 和 macOS 上，新建的 `insights/` 只允许所有者访问，记录文件每次写入后都只允许所有者访问。
 
-WeFlow 7.0.0 及更早的版本把所有账号的记录写在 `WEFLOW_HOME/weflow-insight-records.json` 一个文件中。读写见解记录或运行 `cache clear-account`（包括 `--dry-run`）时，其中的记录按账号并入各自的文件，账号文件中已有同一 id 的记录时保留账号文件中的那条；全部写入后删除这个文件。任何一个账号文件写入失败时保留旧文件，下一次再并入；旧文件无法解析时保持原样。
+`serve --insight` 的引擎在服务进程里添加记录，WebUI 的标为已读和删除在子进程里修改同一个文件，因此每次修改都先锁住旁边的 `<账号>.json.lock`，在锁内重新读取文件、修改、再写回；写回时先写临时文件，再改名替换，其他进程不会读到写了一半的文件（[#1137](https://github.com/334456777/WeFlow/issues/1137)）。修改时文件存在但无法解析，就把它改名为 `<账号>.json.corrupt-<YYYYMMDD-HHMMSS-毫秒>` 保留下来，在标准错误输出一条警告，再从空列表开始写入新记录，原有的记录不会被覆盖。`insight records` 只读取、不加锁，读到无法解析的文件时显示 0 条，要等下一次修改时才把它改名保留。锁住、读取或写入失败时，`insight clear`、`insight mark-read`、`insight trigger` 报错；引擎在服务里写入失败时记入日志，这条见解不推送。
+
+WeFlow 7.0.0 及更早的版本把所有账号的记录写在 `WEFLOW_HOME/weflow-insight-records.json` 一个文件中。读写见解记录或运行 `cache clear-account`（包括 `--dry-run`）时，其中的记录按账号并入各自的文件，账号文件中已有同一 id 的记录时保留账号文件中的那条；全部写入后删除这个文件。任何一个账号文件写入失败时保留旧文件，下一次再并入；旧文件无法解析时保持原样。并入同样在账号文件的锁内进行，账号文件无法解析时按上面的规则改名保留。
 
 每条见解记录保存生成时的 `log`：接口格式（`format`）、请求地址、实际回答的模型（`model`）、token 上限、触发原因、是否发送聊天内容和条数、系统提示词、用户提示词、模型的原始回答、最终见解、用时和时间。
 
