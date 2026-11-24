@@ -12,9 +12,9 @@
 | `insight models` | 列出服务提供的模型（`GET /insight/models`），每项为 `id` 和服务给出的 `displayName` |
 | `insight trigger [会话 ID]` | 强制为第一个符合条件的私聊生成一条见解，给出会话 ID 时为这个会话生成；模型接口失败或模型回答 `SKIP` 时报告失败并说明原因 |
 | `insight scan` | 执行一次静默扫描 |
-| `insight records` | 列出记录，最新在前；`--keyword`、`--session`、`--start`、`--end`（Unix 秒）筛选，`--limit`（不给或 0 为 100，至多 200）、`--offset` 分页 |
+| `insight records` | 列出记录，最新在前；`--keyword`、`--session`、`--start`、`--end`（Unix 秒，`--end` 包含那一秒，0 表示不限）筛选，`--limit`（不给或 0 为 100，至多 200）、`--offset` 分页 |
 | `insight get <ID>`、`insight mark-read <ID>` | 读取一条记录；标为已读 |
-| `insight clear` | 删除记录；`--session`、`--start`、`--end` 限定范围，不带时全部删除 |
+| `insight clear` | 删除记录；`--session`、`--start`、`--end`（与 `insight records` 相同，Unix 秒）限定范围，不带时全部删除 |
 | `insight today-stats` | 当日触发次数，只在运行中的 `serve --insight` 内有意义 |
 | `insight footprint` | 足迹统计，`--start`、`--end` 是本地时间的 `YYYY-MM-DD` |
 | `insight footprint-summary <JSON>` | 足迹的 AI 总结，JSON 为 `{range_label, summary, private_segments, mention_groups}`，键名与 `insight footprint` 的回答相同，每个会话和群另带 `display_name` |
