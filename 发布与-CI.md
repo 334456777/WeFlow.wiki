@@ -114,7 +114,9 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 `licenses` 文件夹是程序中所含第三方代码的许可证（[#1111](https://github.com/334456777/WeFlow/issues/1111)），由 licenses 任务生成一次，各平台的包共用：
 
 - [`third-party-licenses.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/third-party-licenses.sh) 用 cargo-about 按 [`.github/about/`](https://github.com/334456777/WeFlow/tree/main/.github/about) 的配置列出 6 个发布目标链接的全部 crate，与各自许可证的全文一起写成 `THIRD-PARTY-LICENSES.html`。
-- 程序内置的 C 库各有自己的许可文件，脚本从它们的源码复制过来：SILK SDK（`silk.txt`）、Zstandard、bzip2、XZ Utils 和 mimalloc。SQLite 属于公有领域，清单里只有一句说明。
+- cargo-about 只读取 crate 的元数据，并按 `about.toml` 的 `private = { ignore = true }` 跳过本仓库自己的 crate，下列许可文件由脚本复制：
+  - 本仓库的 crate 中取自其他项目的代码：SILK SDK（`silk.txt`），以及 Windows x64 的数据库密钥获取所用的 wx_key 版本特征码和偏移量（`wx_key.txt`，MIT）。向仓库加入其他项目的代码时，同时在 `licenses.hbs` 的「Code that is not a crate's own」一节和脚本中登记它的许可文件。
+  - 程序内置的 C 库 Zstandard、bzip2、XZ Utils 和 mimalloc：许可文件从各自 crate 的源码复制。SQLite 属于公有领域，清单里只有一句说明。
 - `about.toml` 的 `accepted` 列出可以随程序分发的许可证。依赖的许可证不在其中或无法确定时，licenses 任务失败，发布停止：先确认这个许可证允许随二进制分发，再加进列表。
 - weflow 的 JPEG 编码器沿用 IJG 的整数 DCT 和量化表的缩放方法，IJG 的许可要求随程序声明「this software is based in part on the work of the Independent JPEG Group」：两份 README 的知识产权一节和 `THIRD-PARTY-LICENSES.html` 都写有这句话。
 
