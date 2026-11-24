@@ -95,6 +95,6 @@ Linux 和 macOS 不做这个判断，双击时不启动服务。Linux 的文件�
 - 下载失败、损坏或中断时，已有的版本保持不变；同时下载同一版本时只保留一份。
 - 下载先解到 `<home>/cache/web/.download-<版本>-<pid>-<随机数>/`。进程被中断时这个目录会留下，下次安装同一版本时，取得该版本的安装锁后删除同版本中进程已不存在的 `.download-*` 目录；判断不了进程是否存在时保留。其他版本留下的目录用 `cache clear web` 清理（[#904](https://github.com/334456777/WeFlow/issues/904)）。
 
-**存放。** 版本保存在 `<home>/cache/web/<版本>/`，选定的版本记在 `<home>/cache/web/current`。正在运行的 `serve` 对显示的版本持有 `.lock-<版本>` 的共享锁，`web prune` 删除前检查这个锁，服务无论以什么方式结束，锁都会释放。
+**存放。** 版本保存在 `<home>/cache/web/<版本>/`，选定的版本记在 `<home>/cache/web/current`。正在运行的 `serve` 对显示的版本持有 `.lock-<版本>` 的共享锁，`web prune` 和 `cache clear --web` 删除前检查这个锁，服务无论以什么方式结束，锁都会释放。
 
 访问仓库的方式遵循 OCI Distribution API，`WEFLOW_WEB_REGISTRY` 可以指定其他仓库。
