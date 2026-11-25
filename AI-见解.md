@@ -101,7 +101,7 @@ WeFlow 7.0.0 及更早的版本把所有账号的记录写在 `WEFLOW_HOME/weflo
 
 ## 推送
 
-配置 `ai_insight_telegram_enabled`、`ai_insight_telegram_token` 和 `ai_insight_telegram_chat_ids`（逗号分隔）后，见解同时推送到 Telegram。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 以警告报告失败的聊天 ID 和原因，带 `--json` 时为 `warning` 事件。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的事件中。
+配置 `ai_insight_telegram_enabled`、`ai_insight_telegram_token` 和 `ai_insight_telegram_chat_ids`（逗号分隔）后，见解同时推送到 Telegram。推送按纯文本发送（不设 `parse_mode`），见解里的 `<`、`>`、`&` 和类似 HTML 标签的文字都原样显示。令牌或聊天 ID 缺失时给出提示，推送失败时在 stderr 以警告报告失败的聊天 ID 和原因，带 `--json` 时为 `warning` 事件。机器人令牌是请求地址的一部分，报错中不包含这个地址，因此令牌不会出现在终端、`serve --insight` 的日志和命令 API 作业的事件中。
 
 ## 隐私
 
