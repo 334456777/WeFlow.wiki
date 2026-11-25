@@ -14,7 +14,7 @@
 | `insight scan` | 执行一次静默扫描 |
 | `insight records` | 列出记录，最新在前；`--keyword`、`--session`、`--start`、`--end`（Unix 秒，`--end` 包含那一秒，0 表示不限）筛选，`--limit`（不给或 0 为 100，至多 200）、`--offset` 分页 |
 | `insight get <ID>`、`insight mark-read <ID>` | 读取一条记录；标为已读 |
-| `insight clear` | 删除记录；`--session`、`--start`、`--end`（与 `insight records` 相同，Unix 秒）限定范围，不带时全部删除 |
+| `insight clear` | 删除记录；`--session`、`--start`、`--end`（与 `insight records` 相同，Unix 秒）限定范围，不带时全部删除。删除前显示将要删除的条数，要求输入 `y` 确认；`-y` / `--yes` 跳过询问，没有终端时（管道、脚本、命令 API）必须加上；`--dry-run` 只统计条数、不删除。没有符合条件的记录时直接回答删除了 0 条（[#1243](https://github.com/334456777/WeFlow/issues/1243)） |
 | `insight today-stats` | 当日触发次数，只在运行中的 `serve --insight` 内有意义 |
 | `insight footprint` | 足迹统计，`--start`、`--end` 是本地时间的 `YYYY-MM-DD` |
 | `insight footprint-summary <JSON>` | 足迹的 AI 总结，JSON 为 `{range_label, summary, private_segments, mention_groups}`，键名与 `insight footprint` 的回答相同，每个会话和群另带 `display_name` |
