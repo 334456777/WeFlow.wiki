@@ -5,7 +5,7 @@
 | 工作流 | 触发 | 内容 |
 |---|---|---|
 | `ci.yml` | 每个 PR，代码变动时运行下列任务，否则跳过。PR 只改 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css`、`build.mjs` 和由它们生成的副本时不算代码变动：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux、macOS 运行 `make ci`（rustfmt、clippy、rustdoc、全部测试）；Windows x64 构建发布版、检查 API 文档、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check`；汇总任务 `CI passed` |
-| `docs-check.yml` | 每个 PR，两份 README、CLAUDE.md、skill（`.agents/skills/`）或指向它们的符号链接（`AGENTS.md`、`GEMINI.md`、`.claude/skills`）变动时运行检查，否则跳过；推送到 `main` 时这些文件变动 | `make docs-check`；汇总任务 `Docs check passed` |
+| `docs-check.yml` | 每个 PR，两份 README、CLAUDE.md、skill（`.agents/skills/`）或指向它们的符号链接（`AGENTS.md`、`.claude/skills`）变动时运行检查，否则跳过；推送到 `main` 时这些文件变动 | `make docs-check`；汇总任务 `Docs check passed` |
 | `web.yml` | 每个 PR，`web/` 或合成账号（`dev_account.rs`）变动时运行下列任务，否则跳过；推送到 `main` 时这些文件变动 | 汇总任务 `WebUI passed`；契约检查、兼容性检查、i18n 检查、导出项注释检查、类型检查、测试、构建，上传 `dist/`；另一个任务对构建做冒烟测试（见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试)），失败时上传截图 |
 | `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css` 或构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
@@ -179,6 +179,6 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 - 两份 README 和 `.agents/skills/` 下各个 skill 的相对链接和锚点有效。
 - 这些文件和 CLAUDE.md 中汉字旁的逗号是全角。
 - 每个 skill 的 `SKILL.md` 符合 Agent Skills 格式：front matter 的 `name` 与目录名相同，由小写字母和数字以单个连字符连接，不超过 64 个字符；`description` 是一行，不超过 1024 个字符。
-- `AGENTS.md`、`GEMINI.md` 和 `.claude/skills` 检出为符号链接，见[开发指南#Windows 上的符号链接](https://github.com/334456777/WeFlow/wiki/开发指南#windows-上的符号链接)。
+- `AGENTS.md` 和 `.claude/skills` 检出为符号链接，见[开发指南#Windows 上的符号链接](https://github.com/334456777/WeFlow/wiki/开发指南#windows-上的符号链接)。
 
 Wiki 不在主仓库中，由人工同步。
