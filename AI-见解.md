@@ -59,7 +59,7 @@
 | `ai_model_api_base_url` | 基础地址；留空时用该格式的官方地址（`https://api.openai.com/v1`、`https://api.anthropic.com`）。OpenAI 格式不自动补 `/v1`，兼容服务通常要写到 `/v1` |
 | `ai_model_api_key` | API Key；基础地址指向自建服务时可以不填 |
 | `ai_model_api_model` | 模型名称，必填，`insight models` 列出可选的值 |
-| `ai_model_api_max_tokens` | 单次回复的 token 上限，默认 4096；推理模型的推理也计入这个上限 |
+| `ai_model_api_max_tokens` | 单次回复的 token 上限，1～2000000，默认 4096；推理模型的推理也计入这个上限 |
 
 两种格式都不发送 `temperature`：Anthropic 的 2026-10-21 版本拒绝它，OpenAI 的推理模型只接受默认值。`insight test` 每次请求最多等 30 秒，生成见解和足迹总结最多等 60 秒。
 
