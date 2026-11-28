@@ -29,7 +29,7 @@
 | `src/exports/`、`src/jobs/` | 导出页和后台任务（[#211](https://github.com/334456777/WeFlow/issues/211)） |
 | `src/backup/` | 数据库备份（[#212](https://github.com/334456777/WeFlow/issues/212)） |
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
-| `src/format.ts`、`sessionKind.ts`、`messageKind.ts`、`MessageMedia.tsx`、`charts.tsx` | 几个页面共用的模型和组件（[#1268](https://github.com/334456777/WeFlow/issues/1268)、[#1271](https://github.com/334456777/WeFlow/issues/1271)）：数字、大小、时间和语音时长的写法；会话的种类（私聊、群聊、公众号）和会话列表的时间；消息的种类（聊天窗口按它画消息，双人报告按它显示非文字消息的标签，应用消息的种类取服务端给的 `appMsgKind`）；预览、视频的播放标记和语音按钮；柱状图 |
+| `src/format.ts`、`sessionKind.ts`、`useSessions.ts`、`messageKind.ts`、`MessageMedia.tsx`、`charts.tsx` | 几个页面共用的模型和组件（[#1268](https://github.com/334456777/WeFlow/issues/1268)、[#1271](https://github.com/334456777/WeFlow/issues/1271)）：数字、大小、时间和语音时长的写法；会话的种类（私聊、群聊、公众号，按用户名的 `@chatroom`、`gh_` 判断）和会话列表的时间；会话列表及其状态；消息的种类（聊天窗口按它画消息，双人报告按它显示非文字消息的标签，应用消息的种类取服务端给的 `appMsgKind`）；预览、视频的播放标记和语音按钮；柱状图 |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条（及滚动区两端的渐隐）、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
 | `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）、换页的进入动画（`pageIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
@@ -76,7 +76,7 @@
 
 | 缓存什么 | 在哪里 | 按什么区分 | 什么时候重新读 |
 |---|---|---|---|
-| 会话列表及其状态 | `chat/useSessions.ts`，由 App 持有 | 作用域 | 新的作用域；实时消息（不显示加载）；重试 |
+| 会话列表及其状态 | `useSessions.ts`，由 App 持有 | 作用域 | 新的作用域；实时消息（不显示加载）；重试 |
 | 最多 20 个会话的消息（[#159](https://github.com/334456777/WeFlow/issues/159)） | `chat/useMessages.ts` | 作用域和会话；只缓存读到最新消息的 | 新的作用域；这个会话有实时消息；重新连接（全部） |
 | 联系人列表（解析过的和完整的表） | `api/kept.ts` 的 `keptRead`：解析过的由 `api/contacts.ts` 的 `contactList` 读取，完整的表由 `moments/useMomentPeople.ts` 读取 | 作用域和哪一份列表 | 新的作用域；重试 |
 | 群成员（消息窗口里的名字和会话资料共用） | `api/messages.ts` 的 `getMembers`（`keptRead`） | 作用域和群 | 新的作用域；这个群有实时消息；重新连接（全部）；失败后重试。在事件之前开始的读取，结果不进缓存。打开着的群在本群有新消息或断线恢复后，把 500 毫秒内的事件合并为一次重读，读完之前保留已显示的名字（[#1148](https://github.com/334456777/WeFlow/issues/1148)） |
@@ -229,7 +229,7 @@
     - 动画放完之前又换页时从头重播：`pageIn` 先把行内的 `animation` 设为 `none` 再设回。浏览器取消正在播放的那一次，`animationcancel` 到下一帧才发出，这时同名的动画已经重新开始。所以 `pageIn` 收到 `animationcancel` 时先用 `getAnimations()` 查同名的动画是否仍在播放：仍在播放就不当作结束；不在播放（如元素被隐藏）才清掉行内样式。
   - 遵守过渡的约定（[#780](https://github.com/334456777/WeFlow/issues/780)）：动画不阻塞操作；减少动画时 `pageIn` 什么都不做，既不播放动画，也不换装饰。皮肤给装饰层的动画应使用时长令牌，减少动画时随之为 0。
   - 图片：皮肤样式表里的图片在构建时，小于 4 KB 的内联成 `data:`，更大的放在 `/ui/assets/` 下（同源），皮肤的规则用到时才下载；`url(…?inline)` 不论大小都内联。报告导出只复制样式表，导出的报告里要显示的图片要这样内联；装饰层不在导出的报告里。
-- 媒体预览的图片从缩略图飞出、关闭时飞回（[#194](https://github.com/334456777/WeFlow/issues/194)），由 `chat/previewMotion.ts` 用 view transition 实现：缩略图和预览中的图片在变化前后取同一个 `view-transition-name`（`preview-media`），浏览器把一个移动、缩放成另一个；预览的框架（标题栏、凹陷和底栏）取 `preview-frame`，从图片下面随图片长出、缩回（[#339](https://github.com/334456777/WeFlow/issues/339)），飞行时长 260ms，样式在 `shell/PreviewDialog.css`。
+- 媒体预览的图片从缩略图飞出、关闭时飞回（[#194](https://github.com/334456777/WeFlow/issues/194)），由 `shell/previewMotion.ts` 用 view transition 实现：缩略图和预览中的图片在变化前后取同一个 `view-transition-name`（`preview-media`），浏览器把一个移动、缩放成另一个；预览的框架（标题栏、凹陷和底栏）取 `preview-frame`，从图片下面随图片长出、缩回（[#339](https://github.com/334456777/WeFlow/issues/339)），飞行时长 260ms，样式在 `shell/PreviewDialog.css`。
   - 飞行不挡住页面（[#844](https://github.com/334456777/WeFlow/issues/844)）：根元素的 `view-transition-name` 为 `none`，只截取图片和框架，页面其余部分照常绘制；`::view-transition` 的 `pointer-events` 为 `none`，飞行期间的点击落到页面上。根元素被截取时，整个页面在飞行结束前只是一张快照，期间的点击都落在 `<html>` 上而丢失。正在飞的图片和框架本身不接收点击：飞入途中点在框架上的点击落到对话框上，按位置判断不在遮罩上，不关闭预览。
   - 遮罩：打开时 `::backdrop` 照常淡入；关闭时对话框在飞行开始时就已关闭，遮罩由 `::view-transition` 的背景色代替，在 `--duration-base` 内淡出。
   - 飞行途中再开始一次飞行（飞回途中点了缩略图、飞入途中关闭）时，新的飞行接替旧的：先取下旧飞行设置的名字，旧飞行结束时不再清理新飞行的名字、框架的位置变量和对话框的 `data-flown` 标记。
