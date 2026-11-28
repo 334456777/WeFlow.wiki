@@ -29,6 +29,7 @@
 | `src/exports/`、`src/jobs/` | 导出页和后台任务（[#211](https://github.com/334456777/WeFlow/issues/211)） |
 | `src/backup/` | 数据库备份（[#212](https://github.com/334456777/WeFlow/issues/212)） |
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
+| `src/format.ts`、`sessionKind.ts`、`messageKind.ts`、`MessageMedia.tsx`、`charts.tsx` | 几个页面共用的模型和组件（[#1268](https://github.com/334456777/WeFlow/issues/1268)、[#1271](https://github.com/334456777/WeFlow/issues/1271)）：数字、大小、时间和语音时长的写法；会话的种类（私聊、群聊、公众号）和会话列表的时间；消息的种类（聊天窗口按它画消息，双人报告按它显示非文字消息的标签，应用消息的种类取服务端给的 `appMsgKind`）；预览、视频的播放标记和语音按钮；柱状图 |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条（及滚动区两端的渐隐）、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
 | `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）、换页的进入动画（`pageIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
