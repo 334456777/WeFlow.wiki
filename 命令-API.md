@@ -314,7 +314,7 @@ events.addEventListener("message.new", (e) => console.log(JSON.parse(e.data)));
 | `hello` | 数据就是 `/health` 的响应 |
 | `ready` | 开始推送 |
 | `message.new` | 新消息，字段包括 `sessionId`、`sessionType`、`rawid`、`sourceName`、`groupName`、`content`、`timestamp` 等 |
-| `message.revoke` | 撤回 |
+| `message.revoke` | 撤回；撤回提示里没有被撤回消息的 ID 时不带 `rawid`，见[识别撤回](https://github.com/334456777/WeFlow/wiki/消息推送#识别撤回) |
 | `heartbeat` | 每 15 秒一次 |
 
 重连时带 `Last-Event-ID` 或 `?last-event-id=`，收到该 id 之后的事件。两者都不带时，收到所有保留的事件。只允许 `GET`，这个连接不计入 `--max-reads`。保留范围和实现见[消息推送](https://github.com/334456777/WeFlow/wiki/消息推送#事件编号与重放)。
@@ -357,6 +357,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 参数范围变严：`limit`、`offset`、`cursor`、`since`、`start`、`end`、`chat group-hint` 的 `set` 为负数时返回 `400`；`chat resources`、`chat media-stream` 的 `type` 不是列出的取值时返回 `400`；`chat message` 的 `server-id` 不是十进制数字、`chat image-data`、`image-info` 指向不是图片的消息、`chat voice-data` 查到的消息不是语音时返回 `400`；`group member-messages` 的 `limit` 不在 1 到 100 之内时返回 `400`（[#1067](https://github.com/334456777/WeFlow/issues/1067)）；`image decrypt`、`image resolve-cache` 既没有 `md5` 也没有 `dat-name`（或两者都为空）时返回 `400`（[#1076](https://github.com/334456777/WeFlow/issues/1076)）；`group ranking`、`analytics rankings` 的 `limit=0` 返回全部（[#1047](https://github.com/334456777/WeFlow/issues/1047)）。
 - `chat messages` 的 `appMsgKind` 与导出给同一条消息的种类相同，带 `<refermsg>` 的链接是 `quote`（[#1263](https://github.com/334456777/WeFlow/issues/1263)）。
 - 图片、语音、视频、表情和位置回复某条消息时，`chat messages` 的 `quotedContent` 是被引用内容的预览（与导出相同），`quotedSender` 是被引用的人（[#1263](https://github.com/334456777/WeFlow/issues/1263)）。
+- `/api/push/messages` 的 `message.revoke`：撤回提示里没有被撤回消息的 ID 时不带 `rawid`，`content` 只说有消息被撤回（[#1358](https://github.com/334456777/WeFlow/issues/1358)）。
 
 提升到 3 的改动：
 
