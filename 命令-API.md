@@ -355,6 +355,7 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - `config set ai_model_api_max_tokens` 只接受 1 到 2000000，更大的值返回 `400`（[#1265](https://github.com/334456777/WeFlow/issues/1265)）。
 - `insight clear` 删除前要确认：有符合条件的记录时，不带 `yes` 返回 `400`；`dry-run` 只回答将要删除的条数（`InsightClearPlan`），不删除（[#1243](https://github.com/334456777/WeFlow/issues/1243)）。
 - 参数范围变严：`limit`、`offset`、`cursor`、`since`、`start`、`end`、`chat group-hint` 的 `set` 为负数时返回 `400`；`chat resources`、`chat media-stream` 的 `type` 不是列出的取值时返回 `400`；`chat message` 的 `server-id` 不是十进制数字、`chat image-data`、`image-info` 指向不是图片的消息、`chat voice-data` 查到的消息不是语音时返回 `400`；`group member-messages` 的 `limit` 不在 1 到 100 之内时返回 `400`（[#1067](https://github.com/334456777/WeFlow/issues/1067)）；`image decrypt`、`image resolve-cache` 既没有 `md5` 也没有 `dat-name`（或两者都为空）时返回 `400`（[#1076](https://github.com/334456777/WeFlow/issues/1076)）；`group ranking`、`analytics rankings` 的 `limit=0` 返回全部（[#1047](https://github.com/334456777/WeFlow/issues/1047)）。
+- `chat messages` 的 `appMsgKind` 与导出给同一条消息的种类相同，带 `<refermsg>` 的链接是 `quote`（[#1263](https://github.com/334456777/WeFlow/issues/1263)）。
 - 图片、语音、视频、表情和位置回复某条消息时，`chat messages` 的 `quotedContent` 是被引用内容的预览（与导出相同），`quotedSender` 是被引用的人（[#1263](https://github.com/334456777/WeFlow/issues/1263)）。
 
 提升到 3 的改动：
