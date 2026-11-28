@@ -17,7 +17,7 @@ weflow serve --ui-dir web/dist     # 同时提供网页，地址 http://127.0.0.
 | `--insight` | 同时运行 AI 见解引擎 |
 | `--max-tasks` | 同时运行的 `POST` 任务数，默认 1 |
 | `--max-reads` | 同时运行的其他命令数，默认为 CPU 核数 |
-| `--max-media` | `/api/` 媒体路由同时解码的数量，默认为 CPU 核数 |
+| `--max-media` | `/api/` 媒体路由（图片、语音、视频和朋友圈的媒体）同时处理的请求数，默认为 CPU 核数 |
 | `--log-requests` | 每个请求在 stderr 输出一行 |
 | `--ui-dir` | 本次运行从这个目录提供网页 |
 | `--no-browser` | 启动时不打开浏览器 |
