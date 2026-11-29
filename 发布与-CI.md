@@ -114,7 +114,7 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 `licenses` 文件夹是程序中所含第三方代码的许可证（[#1111](https://github.com/334456777/WeFlow/issues/1111)），由 licenses 任务生成一次，各平台的包共用：
 
 - [`third-party-licenses.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/third-party-licenses.sh) 用 cargo-about 按 [`.github/about/`](https://github.com/334456777/WeFlow/tree/main/.github/about) 的配置列出 6 个发布目标链接的全部 crate，与各自许可证的全文一起写成 `THIRD-PARTY-LICENSES.html`。
-- cargo-about 只读取 crate 的元数据，并按 `about.toml` 的 `private = { ignore = true }` 跳过本仓库自己的 crate，下列许可文件由脚本复制：
+- cargo-about 只读取 crate 的元数据，并按 `about.toml` 的 `private = { ignore = true }` 跳过本仓库自己的 crate（这个设置只跳过 `publish = false` 的 crate，所以 workspace 的每个 crate 都设了 `publish = false`，新增的 crate 同样要设），下列许可文件由脚本复制：
   - 本仓库的 crate 中取自其他项目的代码，许可文件放在代码所在的文件夹：
     - SILK SDK（`silk.txt`）。
     - Windows x64 的数据库密钥获取所用的 wx_key 版本特征码和偏移量（`wx_key.txt`，MIT）。
