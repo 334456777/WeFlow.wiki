@@ -29,7 +29,7 @@
 | `src/exports/`、`src/jobs/` | 导出页和后台任务（[#211](https://github.com/334456777/WeFlow/issues/211)） |
 | `src/backup/` | 数据库备份（[#212](https://github.com/334456777/WeFlow/issues/212)） |
 | `src/settings/` | 设置（[#213](https://github.com/334456777/WeFlow/issues/213)～[#217](https://github.com/334456777/WeFlow/issues/217)） |
-| `src/format.ts`、`sessionKind.ts`、`useSessions.ts`、`messageKind.ts`、`MessageMedia.tsx`、`charts.tsx` | 几个页面共用的模型和组件（[#1268](https://github.com/334456777/WeFlow/issues/1268)、[#1271](https://github.com/334456777/WeFlow/issues/1271)）：数字、大小、时间和语音时长的写法；会话的种类（私聊、群聊、公众号，按用户名的 `@chatroom`、`gh_` 判断）和会话列表的时间；会话列表及其状态；消息的种类（聊天窗口按它画消息，双人报告按它显示非文字消息的标签，应用消息的种类取服务端给的 `appMsgKind`）；预览、视频的播放标记和语音按钮；柱状图 |
+| `src/format.ts`、`sessionKind.ts`、`useSessions.ts`、`messageKind.ts`、`MessageMedia.tsx`、`charts.tsx`、`exportOptions.tsx`、`FormatLanes.tsx`、`usePageRead.ts` | 几个页面共用的模型和组件（[#1268](https://github.com/334456777/WeFlow/issues/1268)、[#1271](https://github.com/334456777/WeFlow/issues/1271)）：数字、大小、时间和语音时长的写法；会话的种类（私聊、群聊、公众号，按用户名的 `@chatroom`、`gh_` 判断）和会话列表的时间；会话列表及其状态；消息的种类（聊天窗口按它画消息，双人报告按它显示非文字消息的标签，应用消息的种类取服务端给的 `appMsgKind`）；预览、视频的播放标记和语音按钮；柱状图；导出的格式和附带的媒体（芯片、名称、是否打包）；同时写出几种格式时每种一条进度条；页面打开后才读取、离开再回来时保留结果的读取 |
 | `src/calendar/` | 网页自己的日历（[#224](https://github.com/334456777/WeFlow/issues/224)）：单月视图、选择日期范围和单个日期，日期用本地时间的 `YYYY-MM-DD` 表示 |
 | `src/VirtualList.tsx`、`Scrollbar.tsx`、`Popover.tsx`、`CardStack.tsx` | 基础组件：虚拟列表、自绘滚动条（及滚动区两端的渐隐）、依附控件的浮层、控制台的卡片（展开状态和顺序保存在 `localStorage`） |
 | `src/motion.ts`、`theme.ts` | 从令牌读取时长和曲线（`timing`、`contentIn`）、换页的进入动画（`pageIn`）和 `usePresence`（播完退出动画再移除）；颜色主题，`index.html` 在首次绘制前设好 `data-theme`（[#252](https://github.com/334456777/WeFlow/issues/252)） |
@@ -81,7 +81,7 @@
 | 联系人列表（解析过的和完整的表） | `api/kept.ts` 的 `keptRead`：解析过的由 `api/contacts.ts` 的 `contactList` 读取，完整的表由 `moments/useMomentPeople.ts` 读取 | 作用域和哪一份列表 | 新的作用域；重试 |
 | 群成员（消息窗口里的名字和会话资料共用） | `api/messages.ts` 的 `getMembers`（`keptRead`） | 作用域和群 | 新的作用域；这个群有实时消息；重新连接（全部）；失败后重试。在事件之前开始的读取，结果不进缓存。打开着的群在本群有新消息或断线恢复后，把 500 毫秒内的事件合并为一次重读，读完之前保留已显示的名字（[#1148](https://github.com/334456777/WeFlow/issues/1148)） |
 | 有消息的日子（日历） | `chat/useDateCounts.ts` | 作用域和会话 | 新的作用域；这个会话有实时消息后，下次打开日历时 |
-| 私聊分析、群列表 | `analytics/useAnalytics.ts` | 作用域 | 新的作用域；「重新统计」；不统计的好友有变化 |
+| 私聊分析、群列表 | `analytics/useAnalytics.ts`，由 `usePageRead.ts` 保留 | 作用域 | 新的作用域；「重新统计」；不统计的好友有变化 |
 | 微信支付的全部通知 | `payments/usePayments.ts` | 作用域 | 新的作用域；重试；微信支付公众号或服务通知有实时消息、实时流恢复（2 秒内的事件合并为一次，页面不开着时等下次打开再读）；上次没读完或读取失败 |
 | 其余：朋友圈动态、资源、灵感、足迹、报告的年份、设置 | 显示它们的组件 | – | 每次打开页面或卡片时，因为它们会增长 |
 
@@ -193,7 +193,7 @@
     - `in-well`：凹陷区域里的行，悬停和选中时显示为控件，不往凹陷里沉；
     - 日历的范围里的日子显示悬停的样子。
   - 有悬停凹陷（`HoverTrack`）的列表里，行在悬停时取 `--row-shadow-tracked`，凹陷显示按下时取 `--row-shadow-tracked-pressed`；新拟态里两者都是静止的样子，悬停和按下由凹陷显示。悬停指示由皮肤决定：`--row-hover-track` 是凹陷的 `display`，皮肤设为 `none` 并把这两个令牌设为行自己悬停和按下的样子，就由各行自己显示悬停。
-  - 分段控件的选项、日期框、聊天里的照片和文件只共用按下缩小那条规则；分段控件的滑块、开关的旋钮和自绘滚动条是单个组件，状态写在 `app.css` 自己的规则里。
+  - 分段控件的选项、日期框、聊天里的照片和文件只共用按下缩小那条规则；分段控件的滑块和自绘滚动条是单个组件，状态写在 `app.css` 自己的规则里；开关只在设置页使用，旋钮的状态写在 `settings/settings.css` 里。
   - 按下的缩小用 `scale` 属性，不占用 `transform`。
   - 元素之间的差别用变量表达：`--press` 是按住时的缩放，日历和设置向导的选项是 `--press-scale-sm`；`--transition` 是元素完整的过渡列表，用于除角色的过渡外还有其他变化的元素（导出按钮旁的按钮展开、淡入）。
   - 因为 `roles` 层高于页面，页面和 `app.css` 只写这些元素的布局和文字（悬停时的文字颜色、选中时的粗细）。写在页面里的阴影、底色或过渡会被 `roles` 层盖掉，不会生效。
