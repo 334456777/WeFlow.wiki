@@ -244,7 +244,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 | `before=<_cursor>` | 这条消息之前的页（更早的消息） |
 | `after=<_cursor>` | 这条消息之后的页（更新的消息） |
 | `since=<Unix 秒>` | 从这个时间在聊天顺序中的位置开始最早的若干条，仍按最新在前排列 |
-| `parsed=true` | 按桌面版的方式解析 |
+| `parsed=true` | 每条消息解析成类型、文字、引用、媒体、链接、文件等字段，见下文 |
 
 `parsed=true` 时每条消息包含 `localType`、`parsedContent`、引用（`quotedContent`、`quotedSender`，图片、语音、视频、表情和位置回复某条消息时也有，与导出的被引用内容相同，[#1263](https://github.com/334456777/WeFlow/issues/1263)）、媒体标识（`imageMd5`、`videoMd5`、`voiceDurationSeconds`、`emojiCdnUrl`）以及链接、文件、名片、位置、视频号、聊天记录等信息，app 消息的种类在 `appMsgKind`，与导出的种类相同，取值见[消息类型的判定](https://github.com/334456777/WeFlow/wiki/消息导出#消息类型的判定)（图片、语音、视频、表情和位置不是 app 消息，在这里和 `chat resources`、`chat message` 中都没有这个字段，[#1074](https://github.com/334456777/WeFlow/issues/1074)）：
 
@@ -257,7 +257,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/event
 
 ### 通讯录
 
-`chat contacts` 带 `parsed=true` 时返回桌面版样式的通讯录：只含好友、群聊、公众号和曾经的好友，不含账号自己（微信把自己那一行存成与好友相同的 `local_type` 1），每一项有 `type`（`friend`、`group`、`official`、`former_friend`）、`displayName`、`remark`、`nickname`、`alias`、`labels`、`region`、`detailDescription`（签名）、`avatarUrl`，最近聊过的排在前面。
+`chat contacts` 带 `parsed=true` 时返回分好类的通讯录：只含好友、群聊、公众号和曾经的好友，不含账号自己（微信把自己那一行存成与好友相同的 `local_type` 1），每一项有 `type`（`friend`、`group`、`official`、`former_friend`）、`displayName`、`remark`、`nickname`、`alias`、`labels`、`region`、`detailDescription`（签名）、`avatarUrl`，最近聊过的排在前面。
 
 `export contacts` 也接受 `parsed=true`，再加 `kind`（可重复）可以只导出这几类。
 
