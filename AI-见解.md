@@ -40,6 +40,8 @@
 
 最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `ai_insight_allow_context`、`ai_insight_allow_moments_context`、`ai_insight_allow_social_context` 开启。不发送聊天内容时，模型通常只收到提问部分和当前时间，几乎总是回答 `SKIP`；`ai_insight_allow_context` 关闭时，`insight trigger` 遇到 `SKIP` 的报错说明没有发送聊天内容，并给出开启的命令 `weflow config set ai_insight_allow_context true`。
 
+读取绑定 UID 的微博失败时（UID 不合法，Cookie 中没有可用于微博的条目或已失效，请求失败或超时，不带 Cookie 时对方最近没有公开微博），这次提问不带微博，见解照常生成，在 stderr 以警告报告会话的显示名和原因，带 `--json` 时为 `warning` 事件（[#1406](https://github.com/334456777/WeFlow/issues/1406)）。
+
 默认提示词跟随 CLI 的语言，`ai_insight_system_prompt` 可以替换它。模型回答 `SKIP`（或以 `SKIP` 开头）时不保存记录。
 
 ## 模型接口
