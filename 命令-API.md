@@ -321,7 +321,7 @@ events.addEventListener("message.new", (e) => console.log(JSON.parse(e.data)));
 
 ## OpenAPI 描述
 
-`GET /openapi.json`（需要令牌）返回 OpenAPI 3.1 描述。它由正在运行的 `weflow` 的命令树和方法表生成，所以总是与之一致。摘要和参数说明来自命令的帮助文字，使用服务端的语言。
+`GET /openapi.json`（需要令牌）返回 OpenAPI 3.1 描述。它由正在运行的 `weflow` 的命令树和方法表生成，所以总是与之一致。摘要和参数说明来自命令的帮助文字，使用服务端的语言；响应中 `data` 和 `Row` 的说明同样使用服务端的语言。`components/schemas` 下类型的说明来自契约类型的文档注释，是中文。
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/openapi.json
