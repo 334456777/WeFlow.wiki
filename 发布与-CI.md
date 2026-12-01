@@ -199,7 +199,7 @@ Wiki 不在主仓库中，由人工同步。
 
 - 三个工具从各自在 GitHub 上的官方发布物下载，按脚本里写明的 SHA-256 核对（Linux 和 macOS 的 x86_64、arm64），缓存在 `~/.cache/weflow-lint`。shellcheck 用下载的版本，不用 runner 自带的。升级三个工具按 skill weflow-upgrade。
 - 本地运行 `bash .github/scripts/workflow-lint.sh`，Windows 上在 WSL 里运行；设了 `GH_TOKEN` 时 zizmor 也做需要联网的审计。
-- 有意放过的报告写在配置（`.github/actionlint.yaml`、`.github/zizmor.yml`）或行内的 `# zizmor: ignore[…]`、`# shellcheck disable=…` 中，每处的注释写明原因。现在放过的有：`bench.yml` 里调用 Git 的 bash 的 `shell: cmd`，`claude.yml` 的 `issue_comment` 触发，`release.yml` 复用 `main` 的编译缓存（取舍见 [#1506](https://github.com/334456777/WeFlow/issues/1506)）和它以 `./` 调用 `bench.yml`，以及 `release-changelog.sh` 里 GraphQL 查询的变量和有意按空白拆开的 PR 列表。
+- 有意放过的报告写在配置（`.github/actionlint.yaml`、`.github/zizmor.yml`）或行内的 `# zizmor: ignore[…]`、`# shellcheck disable=…` 中，每处的注释写明原因。现在放过的有：`bench.yml` 里调用 Git 的 bash 的 `shell: cmd`，`claude.yml` 的 `issue_comment` 触发，`release.yml` 以 `./` 调用 `bench.yml`，以及 `release-changelog.sh` 里 GraphQL 查询的变量和有意按空白拆开的 PR 列表。
 
 工作流的写法：
 
@@ -207,4 +207,4 @@ Wiki 不在主仓库中，由人工同步。
 - `actions/checkout` 都写明 `persist-credentials`：默认为 `false`；之后要用检出时留下的令牌推送的检出写 `true` 并注明用途，即 `bench.yml` 的两处 gh-pages 检出、`html-template.yml` 和 `release.yml` 的 release 作业。
 - 工作流级的 `permissions` 只给 `contents: read`（`claude.yml` 为 `{}`），写权限写在需要它的作业上。
 - 调用本仓库的工作流（`release.yml` 调用 `bench.yml`）时，调用的作业给出的权限不少于被调用的工作流各处要求的权限，否则调用方的工作流文件无效，每次运行一开始就失败（startup failure），不论输入是什么。`.github/scripts/tests/test_workflow_permissions.py` 核对这一点（[#1504](https://github.com/334456777/WeFlow/issues/1504)）。
-- 发布 WebUI 时不用 Actions 缓存里的 Bun，每次下载。
+- 发版不恢复 Actions 缓存（[#1506](https://github.com/334456777/WeFlow/issues/1506)）：`release.yml` 的 build 和 test 每次从头编译，`web-release.yml` 每次下载 Bun 和依赖的包。在 `main` 上运行的工作流都能往 `main` 的缓存里存东西，包括由评论触发的 `claude.yml`；`main` 的缓存对所有分支和 tag 可见，发版找不到完全相同的 key 时按前缀取最新的一条，存进去的内容就会进入发布物。zizmor 报的 cache-poisoning 因此不放过。
