@@ -88,7 +88,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"key":"no_progress","value":"
 
 ## 响应
 
-命令的响应是 JSON，带 `X-WeFlow-Exit-Code` 头（命令的退出码），失败时还带 `X-WeFlow-Error-Code`。例外是 `?return=file`（`multipart/form-data`）、`/api/` 的媒体路由和 `GET /jobs/<id>/file`（文件本身），以及事件流（`/jobs/<id>/events`、`/health/events`、`/api/push/messages`，SSE）。
+命令的响应是 JSON，带 `X-WeFlow-Exit-Code` 头（命令的退出码），失败时还带 `X-WeFlow-Error-Code`。例外是 `?return=file`（`multipart/form-data`）、`/api/` 的媒体路由和 `GET /jobs/<id>/file`（文件本身），以及事件流（`/jobs/events`、`/jobs/<id>/events`、`/health/events`、`/api/push/messages`，SSE）。
 
 | 请求 | 是否执行命令 | 响应体 |
 |---|---|---|
@@ -181,6 +181,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 | 请求 | 响应 |
 |---|---|
 | `GET /jobs` | 全部作业，从旧到新，不含结果 |
+| `GET /jobs/events` | 所有作业的进度和结束，SSE 事件流，一直保持到客户端断开或服务停止，见[所有作业的事件流](https://github.com/334456777/WeFlow/wiki/命令-API#所有作业的事件流) |
 | `GET /jobs/<id>` | 作业及其 `result` |
 | `GET /jobs/<id>/events` | SSE 事件流，直到作业结束 |
 | `DELETE /jobs/<id>` | 排队或运行中的作业被取消；已结束的作业从列表中删除 |
@@ -218,6 +219,24 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -o reply.bin "http://127.0.0.1:18
 curl -i -X POST -H "Authorization: Bearer $TOKEN" -H "Prefer: respond-async" \
   -d '{"session-id":"wxid_xxx","out":"chat.html","format":"html"}' http://127.0.0.1:18108/export/messages
 curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/<id>/events
+```
+
+### 所有作业的事件流
+
+`GET /jobs/events` 用一条事件流跟踪所有作业（[#1351](https://github.com/334456777/WeFlow/issues/1351)）：同时运行几个作业（`--max-tasks` 大于 1）时，客户端不必为每个作业各开一条连接。
+
+| 事件 | 内容 |
+|---|---|
+| `progress` | `{"id", "progress"}`：作业的 ID 和它最新的进度，进度与 `/jobs/<id>/events` 的 `progress` 事件相同；还没有进度时为 `null` |
+| `finished` | 结束了的作业，与 `GET /jobs` 列出的相同，不含 `result`；排队时被取消的作业也发送 |
+
+- 连上时先为每个运行中的作业发送一个 `progress`，带它此刻的进度；之后发送每个作业的每个新进度和每个作业的结束。作业开始运行时不单独发送事件，客户端从它的第一个进度或 `GET /jobs` 得知。
+- 事件不带 `id`，不支持 `Last-Event-ID`：重连后重新收到运行中作业此刻的进度，断开期间结束的作业从 `GET /jobs` 读到。
+- 客户端读得太慢、错过的变化超过 256 个时，服务端按各个作业此刻的样子补上：运行中的作业发送最新的进度，客户端知道在运行、其间已经结束的作业发送 `finished`。
+- 没有事件时同样发送 `heartbeat`；服务停止时以 `bye` 结束，见[保持连接](https://github.com/334456777/WeFlow/wiki/命令-API#保持连接)。
+
+```sh
+curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/events
 ```
 
 ## 进程内路由
@@ -403,4 +422,4 @@ curl -H "Authorization: Bearer $TOKEN" -o openapi.json http://127.0.0.1:18108/op
 - 连上后先发 `event: hello`，数据就是 `/health` 的响应，之后每 15 秒发一次 `event: heartbeat`，数据为 `{"data": "…"}`。心跳是事件而不是注释行，网页才能收到。
 - 37.5 秒（两个半心跳间隔）内没有任何事件，说明连接处于半开状态；这种情况无法仅凭连接关闭检测到。
 - `/api/push/messages` 发送同样的 `hello` 和心跳，订阅它的客户端不需要第二条流。
-- 服务端收到停止请求时，两种流最后都发送 `event: bye`（数据为 `{"reason": "stopped"}`），客户端据此区分正常停止和连接断开。停止请求包括 Ctrl+C，Unix 上的 SIGTERM（`systemctl stop`、`docker stop`、`kill`）和 SIGHUP，以及 Windows 上的 Ctrl+Break、关闭控制台窗口、注销和关机，见[停止](https://github.com/334456777/WeFlow/wiki/服务端实现#停止)。
+- 服务端收到停止请求时，这两种流和 `/jobs/events` 最后都发送 `event: bye`（数据为 `{"reason": "stopped"}`），客户端据此区分正常停止和连接断开。停止请求包括 Ctrl+C，Unix 上的 SIGTERM（`systemctl stop`、`docker stop`、`kill`）和 SIGHUP，以及 Windows 上的 Ctrl+Break、关闭控制台窗口、注销和关机，见[停止](https://github.com/334456777/WeFlow/wiki/服务端实现#停止)。

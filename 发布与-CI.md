@@ -5,7 +5,7 @@
 | 工作流 | 触发 | 内容 |
 |---|---|---|
 | `ci.yml` | 每个 PR，代码变动时运行下列任务，否则跳过。PR 只改 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css`、`build.mjs` 和由它们生成的副本时不算代码变动：PR 的路径是它的全部改动，`html-template.yml` 提交的副本也在其中；推送到 `main` 时副本照常触发 | Linux 和 macOS（Apple Silicon 的 `macos-15`、Intel 的 `macos-15-intel`）运行 `make ci`（rustfmt、clippy、rustdoc、全部测试），Intel 的任务另以 root 运行 DTrace 从真实调用里读取密钥的测试（镜像开启 SIP 时跳过，并给出警告）；Windows x64 构建发布版、检查 API 文档、运行测试并运行一次；单独的 Ubuntu 任务运行 `make docs-check`；汇总任务 `CI passed` |
-| `docs-check.yml` | 每个 PR，两份 README、CLAUDE.md、skill（`.agents/skills/`）、子智能体的定义（`.agents/agents/`）、指向它们的符号链接（`AGENTS.md`、`.claude/skills`、`.claude/agents`），或 Rust 代码和 Makefile 以外要检查注释的文件（网页、工作流、脚本、HTML 导出的模板、SVG、`.gitignore` 等配置，类型见[文档检查](https://github.com/334456777/WeFlow/wiki/发布与-CI#文档检查)）变动时运行检查，否则跳过；推送到 `main` 时这些文件变动。Rust 代码和 Makefile 的改动由 `ci.yml` 的 `make docs-check` 检查。改动 `.github/scripts`、`.github/bench`、skill 里的脚本、`ci.yml`、本工作流或 `docs_consistency` 中注释类型的两个文件时另外运行脚本测试 | `make docs-check`；脚本测试 `script tests`（见[测试与基准#测试分层](https://github.com/334456777/WeFlow/wiki/测试与基准#测试分层)）；汇总任务 `Docs check passed` |
+| `docs-check.yml` | 每个 PR，两份 README、CLAUDE.md、skill（`.agents/skills/`）、子智能体的定义（`.agents/agents/`）、指向它们的符号链接（`AGENTS.md`、`.claude/skills`、`.claude/agents`），或 Rust 代码和 Makefile 以外要检查注释的文件（网页、工作流、脚本、HTML 导出的模板、SVG、`.gitignore` 等配置，类型见[文档检查](https://github.com/334456777/WeFlow/wiki/发布与-CI#文档检查)）变动时运行检查，否则跳过；推送到 `main` 时这些文件变动。Rust 代码和 Makefile 的改动由 `ci.yml` 的 `make docs-check` 检查。改动 `.github/scripts`、`.github/bench`、skill 里的脚本、`ci.yml`、本工作流或 `docs_consistency` 中注释类型的两个文件时另外运行脚本测试；改动工作流（`.github/workflows/`）、shell 脚本、`.github/actionlint.yaml` 或 `.github/zizmor.yml` 时另外检查工作流和脚本 | `make docs-check`；脚本测试 `script tests`（见[测试与基准#测试分层](https://github.com/334456777/WeFlow/wiki/测试与基准#测试分层)）；`actionlint, zizmor, shellcheck`（见[工作流和脚本的检查](https://github.com/334456777/WeFlow/wiki/发布与-CI#工作流和脚本的检查)）；汇总任务 `Docs check passed` |
 | `web.yml` | 每个 PR，`web/` 或合成账号（`dev_account.rs`）变动时运行下列任务，否则跳过；推送到 `main` 时这些文件变动 | 汇总任务 `WebUI passed`；契约检查、兼容性检查、i18n 检查、导出项注释检查、类型检查、测试、构建，上传 `dist/`；另一个任务对构建做冒烟测试（见 [WebUI 实现](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试)），失败时上传截图 |
 | `html-template.yml` | 推送到分支时 HTML 导出模板（`template.html`、`list.html`、`moments.html`）、配色 `colours.css` 或构建脚本变动，或手动运行 | 用 Bun 生成嵌入程序的各模板的中英文两份副本，有变化就以 github-actions[bot] 提交到该分支；不做检查，副本合并进 `main` 后由 `ci.yml` 测试（见[消息导出](https://github.com/334456777/WeFlow/wiki/消息导出#模板)） |
 | `release.yml` | 推送 tag 或手动运行 | 构建、测试、发布 |
@@ -186,3 +186,25 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 检查注释的文件与 weflow-trim-prose 的 `list_comments.py` 列出的类型相同，包括还没有加入版本控制、也没有被忽略的文件，跳过 `vendor/`、`web/contract/`、`contract.gen.ts` 和模板生成的副本。注释按各语言的语法识别（`comments/syntax.rs`）：字符串、正则表达式、heredoc 和 YAML 块标量中的 `//`、`#`、`<!--` 不算注释，工作流中 `run:` 的块按 shell 脚本识别；行内代码、链接的目标、网址和代码块不检查。检查只报告，不自动改写。
 
 Wiki 不在主仓库中，由人工同步。
+
+## 工作流和脚本的检查
+
+`docs-check.yml` 的作业 `actionlint, zizmor, shellcheck`（[#1404](https://github.com/334456777/WeFlow/issues/1404)）运行 [`.github/scripts/workflow-lint.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/workflow-lint.sh)，依次用三个工具检查，有一个报告问题就失败：
+
+| 工具 | 检查 | 版本 |
+|---|---|---|
+| actionlint | 工作流的语法和表达式，并对 `run:` 里的脚本调用 shellcheck | 1.7.12 |
+| zizmor | 工作流的安全问题，如不可信的输入进入 `run:`、权限过宽、检出时留下令牌、缓存投毒；作业给了 `GH_TOKEN`，需要联网的审计也运行 | 1.33.1 |
+| shellcheck | 受版本控制的 `*.sh` | 0.11.0 |
+
+- 三个工具从各自在 GitHub 上的官方发布物下载，按脚本里写明的 SHA-256 核对（Linux 和 macOS 的 x86_64、arm64），缓存在 `~/.cache/weflow-lint`。shellcheck 用下载的版本，不用 runner 自带的。升级三个工具按 skill weflow-upgrade。
+- 本地运行 `bash .github/scripts/workflow-lint.sh`，Windows 上在 WSL 里运行；设了 `GH_TOKEN` 时 zizmor 也做需要联网的审计。
+- 有意放过的报告写在配置（`.github/actionlint.yaml`、`.github/zizmor.yml`）或行内的 `# zizmor: ignore[…]`、`# shellcheck disable=…` 中，每处的注释写明原因。现在放过的有：`bench.yml` 里调用 Git 的 bash 的 `shell: cmd`，`claude.yml` 的 `issue_comment` 触发，`release.yml` 复用 `main` 的编译缓存（取舍见 [#1506](https://github.com/334456777/WeFlow/issues/1506)）和它以 `./` 调用 `bench.yml`，以及 `release-changelog.sh` 里 GraphQL 查询的变量和有意按空白拆开的 PR 列表。
+
+工作流的写法：
+
+- 第三方的 action 固定到提交，行尾注释版本号；`actions/*` 用大版本的 tag（`.github/zizmor.yml` 的 `unpinned-uses`）。仓库不用 Dependabot，升级按 weflow-upgrade 手动做。
+- `actions/checkout` 都写明 `persist-credentials`：默认为 `false`；之后要用检出时留下的令牌推送的检出写 `true` 并注明用途，即 `bench.yml` 的两处 gh-pages 检出、`html-template.yml` 和 `release.yml` 的 release 作业。
+- 工作流级的 `permissions` 只给 `contents: read`（`claude.yml` 为 `{}`），写权限写在需要它的作业上。
+- 调用本仓库的工作流（`release.yml` 调用 `bench.yml`）时，调用的作业给出的权限不少于被调用的工作流各处要求的权限，否则调用方的工作流文件无效，每次运行一开始就失败（startup failure），不论输入是什么。`.github/scripts/tests/test_workflow_permissions.py` 核对这一点（[#1504](https://github.com/334456777/WeFlow/issues/1504)）。
+- 发布 WebUI 时不用 Actions 缓存里的 Bun，每次下载。
