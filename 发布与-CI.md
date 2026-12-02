@@ -47,18 +47,19 @@ DeepSeek 一列取自它的 [Claude Code 接入文档](https://api-docs.deepseek
 一次同时发布 weflow 和 WebUI 时按以下顺序：
 
 1. 查看现有 tag 和上次发布以来的提交，确定版本号，并决定是否勾选 `bench`。
-2. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
-3. 这个 PR 自己的 CI 全部通过后再合并。只改版本号的 PR 同样如此，因为版本号本身会改变行为：`weflow` 的版本决定网页是否适用，版本一变，`serve_api` 的测试可能开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
-4. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
-5. 运行 `release.yml`：
+2. 在真实账号上对比上一个发布版和要发布的 `main`：用 [`compare_commands.py`](https://github.com/334456777/WeFlow/blob/main/.agents/skills/weflow-real-account/scripts/compare_commands.py) 运行 [`release_commands.txt`](https://github.com/334456777/WeFlow/blob/main/.agents/skills/weflow-real-account/scripts/release_commands.txt) 的命令，比较两个二进制的 `--json` 输出，导出的文件另外逐字节比较。每一处不同都要对应到这一版的某个 PR，对应不上的作为 bug 修复后再发版；汇总写进发版 PR。各 PR 合并前单独验证，合在一起的行为由这一步验证（[#1537](https://github.com/334456777/WeFlow/issues/1537)）。
+3. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
+4. 这个 PR 自己的 CI 全部通过后再合并。只改版本号的 PR 同样如此，因为版本号本身会改变行为：`weflow` 的版本决定网页是否适用，版本一变，`serve_api` 的测试可能开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
+5. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
+6. 运行 `release.yml`：
 
    ```sh
    gh workflow run release.yml --ref main -f tag=vX.Y.Z -f notes="…"
    ```
 
    tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。
-6. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
-7. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，供使用旧版本的读者查看当时的文档。
+7. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
+8. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，供使用旧版本的读者查看当时的文档。
 
 网页必须先于 weflow 发布：`weflow` 的默认网页版本在编译时从 `web/package.json` 读取（[`crates/weflow-cli/build.rs`](https://github.com/334456777/WeFlow/blob/main/crates/weflow-cli/build.rs)），`serve` 启动时要能从仓库下载到这个版本。
 
