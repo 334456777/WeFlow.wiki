@@ -93,7 +93,7 @@ gh workflow run release.yml --ref <分支> -f tag=test.<名称>
 
 构建 6 个平台：Windows、Linux、macOS 各 x64 和 ARM64。
 
-发布版使用 `lto = "thin"` 和 `codegen-units = 1`，并进行 PGO（[#500](https://github.com/334456777/WeFlow/issues/500)、[#575](https://github.com/334456777/WeFlow/pull/575)）。[`pgo-build.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/pgo-build.sh) 在各平台自己的 runner 上执行：
+发布版使用 `lto = "thin"` 和 `codegen-units = 1`；其中 `weflow-cli` 按体积优化（`opt-level = "z"`），读取、解密和导出所在的 `weflow-core`、`weflow-native` 按速度优化（[#1562](https://github.com/334456777/WeFlow/pull/1562)）。发布版进行 PGO（[#500](https://github.com/334456777/WeFlow/issues/500)、[#575](https://github.com/334456777/WeFlow/pull/575)）。[`pgo-build.sh`](https://github.com/334456777/WeFlow/blob/main/.github/scripts/pgo-build.sh) 在各平台自己的 runner 上执行：
 
 1. 编译插桩版的 `weflow` 和 `bench_account`。
 2. 用固定种子生成带媒体的小型合成账号，真实数据不会进入 CI。
