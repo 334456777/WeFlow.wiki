@@ -28,6 +28,8 @@
 
 只有 `ai_insight_enabled` 为 `true` 时引擎才工作，`insight scan` 同样受这个开关限制，`insight test` 和 `insight trigger` 不受限制。可以处理的会话由 `ai_insight_filter_mode` 和 `ai_insight_filter_list` 决定：`blacklist` 时排除名单中的会话，其他取值都按 `whitelist` 处理，只处理名单中的会话，因此没有配置名单时，这两种触发都不会生成见解。静默扫描和不指定会话的 `insight trigger` 只在名单允许的私聊中选择会话，不选群聊、与自己的会话、文件传输助手、公众号（`gh_` 开头）、`weixin` 等系统会话和折叠的会话夹、企业微信与客服账号，判定与统计和年度报告的私聊相同。`blacklist` 时活动分析处理私聊和群聊，同样不选其余几类；`whitelist` 时活动分析处理名单中的每个会话，给出会话 ID 的 `insight trigger` 也为这个会话生成。WebUI 在设置的「AI 见解」中的「会话名单」里设置这两个键，见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用#设置)。这些配置键的完整列表见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#其他配置键)。
 
+无法读取会话列表时，静默扫描和黑名单模式的活动分析跳过这一轮；白名单模式下无法读取名单中某个会话时跳过它，接着检查其余的会话。两种情况都给出警告，同一个原因连续出现时只警告一次（[#1612](https://github.com/334456777/WeFlow/issues/1612)）。
+
 ## 生成
 
 生成见解时按以下部分组装提示词：
@@ -41,6 +43,8 @@
 最近的聊天内容、朋友圈和微博默认都不发送，要分别用 `ai_insight_allow_context`、`ai_insight_allow_moments_context`、`ai_insight_allow_social_context` 开启。不发送聊天内容时，模型通常只收到提问部分和当前时间，几乎总是回答 `SKIP`；`ai_insight_allow_context` 关闭时，`insight trigger` 遇到 `SKIP` 的报错说明没有发送聊天内容，并给出开启的命令 `weflow config set ai_insight_allow_context true`。
 
 读取绑定 UID 的微博失败时（UID 不合法，Cookie 中没有可用于微博的条目或已失效，请求失败或超时，不带 Cookie 时对方最近没有公开微博），这次提问不带微博，见解照常生成，在 stderr 以警告报告会话的显示名和原因，带 `--json` 时为 `warning` 事件（[#1406](https://github.com/334456777/WeFlow/issues/1406)）。
+
+绑定的朋友圈读取失败时同样不带朋友圈照常提问，并以警告报告会话的显示名和原因。开启了发送聊天内容、聊天记录读取失败时不提问：`insight trigger` 报错，引擎以警告报告。账号没有对应的数据库、表或列时按没有内容处理，不警告（[#1612](https://github.com/334456777/WeFlow/issues/1612)）。
 
 默认提示词跟随 CLI 的语言，`ai_insight_system_prompt` 可以替换它。模型回答 `SKIP`（或以 `SKIP` 开头）时不保存记录。
 
