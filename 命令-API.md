@@ -265,7 +265,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://127.0.0.1:18108/jobs/events
 | `since=<Unix 秒>` | 从这个时间在聊天顺序中的位置开始最早的若干条，仍按最新在前排列 |
 | `parsed=true` | 每条消息解析成类型、文字、引用、媒体、链接、文件等字段，见下文 |
 
-`parsed=true` 时每条消息包含 `localType`、`parsedContent`、引用（`quotedContent`、`quotedSender`，图片、语音、视频、表情和位置回复某条消息时也有，与导出的被引用内容相同，[#1263](https://github.com/334456777/WeFlow/issues/1263)）、媒体标识（`imageMd5`、`videoMd5`、`voiceDurationSeconds`、`emojiCdnUrl`）以及链接、文件、名片、位置、视频号、聊天记录等信息，app 消息的种类在 `appMsgKind`，与导出的种类相同，取值见[消息类型的判定](https://github.com/334456777/WeFlow/wiki/消息导出#消息类型的判定)（图片、语音、视频、表情和位置不是 app 消息，在这里和 `chat resources`、`chat message` 中都没有这个字段，[#1074](https://github.com/334456777/WeFlow/issues/1074)）：
+`parsed=true` 时每条消息包含 `localType`、`parsedContent`、引用（`quotedContent`、`quotedSender`，图片、语音、视频、表情和位置回复某条消息时也有，与导出的被引用内容相同，[#1263](https://github.com/334456777/WeFlow/issues/1263)）、媒体标识（`imageMd5`、`videoMd5`、`voiceDurationSeconds`、`emojiCdnUrl`）以及链接、文件、名片、位置、视频号、聊天记录等信息，app 消息的种类在 `appMsgKind`，与导出的种类相同，取值见[消息类型的判定](https://github.com/334456777/WeFlow/wiki/消息导出#消息类型的判定)（文字、图片、语音、视频、表情、位置、名片、通话和系统消息不是 app 消息，在这里和 `chat resources`、`chat message` 中都没有这个字段，[#1074](https://github.com/334456777/WeFlow/issues/1074)）：
 
 - `serverId` 是十进制字符串，因为微信的 ID 可能超过 2^53。
 - `messageKey` 在任何机器上都相同，只写数据库的名字（`message_0`），不写路径（[#443](https://github.com/334456777/WeFlow/issues/443)）。
