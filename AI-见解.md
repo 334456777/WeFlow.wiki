@@ -97,6 +97,8 @@
 
 记录保存在 `WEFLOW_HOME` 的 `insights/` 下，每个账号一个文件（[#1014](https://github.com/334456777/WeFlow/issues/1014)）：配置了 `wxid` 时为 `<wxid>.json`；没有配置时为 `db-<哈希>.json`（数据目录路径 SHA-1 的前 16 位十六进制），两者都没有时为 `default.json`。文件名中 ASCII 字母、数字、`_` 和 `-` 以外的字符换成 `_`。每条记录带有所属账号（`accountScope`，如 `wxid:<wxid>`），文件名相同的两个账号共用一个文件，`insight` 命令只读到、只删除各自的记录。每个账号保留最新的 1000 条。
 
+`wxid` 写成账号目录的路径时，记录归属按账号目录名去掉后缀的 ID。WeFlow 8.0.0 及更早的版本按去掉后缀的路径写记录，读写见解记录时这些记录改记到这个账号的文件（先写好新文件，再从旧文件去掉；旧文件里没有别的记录就删除）；去掉后缀后是另一个名字的路径（`wxid_me_ab12/../wxid_bob_cd34`），以及 `db_path` 就是账号目录而 `wxid` 是别的账号目录的路径时，可能属于别的账号，不移（[#1663](https://github.com/334456777/WeFlow/issues/1663)）。
+
 记录是模型生成的内容，不能像缓存那样重新生成，因此不跟随 `cache_path`，`cache clear` 也不删除它们。`insight clear` 删除当前账号中符合条件的记录，`cache clear-account` 删除当前账号的整个文件，见[缓存与配置](https://github.com/334456777/WeFlow/wiki/缓存与配置#缓存)。记录中含有发给模型的提示词和聊天内容，在 Linux 和 macOS 上，新建的 `insights/` 只允许所有者访问，记录文件每次写入后都只允许所有者访问。
 
 `serve --insight` 的引擎在服务进程里添加记录，WebUI 的标为已读和删除在子进程里修改同一个文件，因此每次修改都先锁住旁边的 `<账号>.json.lock`，在锁内重新读取文件、修改、再写回；写回时先写临时文件，再改名替换，其他进程不会读到写了一半的文件（[#1137](https://github.com/334456777/WeFlow/issues/1137)）。修改时文件存在但无法解析，就把它改名为 `<账号>.json.corrupt-<YYYYMMDD-HHMMSS-毫秒>` 保留下来，在标准错误输出一条警告，再从空列表开始写入新记录，原有的记录不会被覆盖。`insight records` 只读取、不加锁，读到无法解析的文件时显示 0 条，要等下一次修改时才把它改名保留。锁住、读取或写入失败时，`insight clear`、`insight mark-read`、`insight trigger` 报错；引擎在服务里写入失败时记入日志，这条见解不推送。
