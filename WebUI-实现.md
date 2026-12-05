@@ -41,7 +41,7 @@
 | `src/styles/neumorphism.css` | 默认皮肤（新拟态）：颜色、原始令牌和角色令牌 |
 | `src/styles/skins/` | 其他皮肤：每个皮肤一个样式表 `<id>.css`，它用到的图片和字体放在同名目录里；贴纸皮肤是 `sticker.css` 和 `sticker/`（见[贴纸皮肤](https://github.com/334456777/WeFlow/wiki/WebUI-实现#贴纸皮肤)） |
 | `src/app.css` | 各页面共用的样式；只属于一个页面的样式在该页面目录下的 CSS 文件里（见[设计语言](https://github.com/334456777/WeFlow/wiki/WebUI-实现#设计语言)） |
-| `plugins/` | Vite 插件：包体积上限（`sizeBudget`）、`react` 指向 `preact/compat`（`reactAlias`）、图标粗细（`iconWeights`）、去掉图标的 `displayName`（`iconNames`）、`import()` 不带预加载（`plainImport`）、版本元数据（`webMeta`），见[性能](https://github.com/334456777/WeFlow/wiki/WebUI-实现#性能) |
+| `plugins/` | Vite 插件：包体积上限（`sizeBudget`）、`react` 指向 `preact/compat`（`reactAlias`）、JSX 交给 Preact 的 `createElement`（`jsxFactory`）、图标粗细（`iconWeights`）、去掉图标的 `displayName`（`iconNames`）、`import()` 不带预加载（`plainImport`）、版本元数据（`webMeta`），见[性能](https://github.com/334456777/WeFlow/wiki/WebUI-实现#性能) |
 | `scripts/` | 开发服务器、启动读合成账号的 `weflow serve`（`account.ts`，开发服务器和冒烟测试共用）、契约生成和兼容性检查、i18n 检查、导出项注释检查（`jsdoc.ts`） |
 | `contract/` | 契约快照和样本，由 weflow-cli 的测试生成 |
 | `test/`、`smoke/` | `bun test` 的测试 API 和 preload；生产构建的冒烟测试，见[测试](https://github.com/334456777/WeFlow/wiki/WebUI-实现#测试) |
@@ -123,6 +123,7 @@
 - `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
 - 构建把 `react`、`react-dom` 指到 `preact/compat`（`plugins/reactAlias.ts`）。页面用到的钩子、`createPortal` 和 `flushSync` 都在这个兼容层里，首屏因此不包含 `react-dom`。
 - 页面从 `react`、`react-dom` 只用具名导入（[#783](https://github.com/334456777/WeFlow/issues/783)）。默认导入和命名空间导入会读兼容层的默认导出对象，构建因此保留 `lazy`、`Suspense`、`hydrate` 等页面不用的部分；`plugins/reactAlias.test.ts` 检查这一点。
+- 网页的 JSX 按经典运行时编译成对 Preact 的 `createElement` 的调用，子节点是调用的参数：`<a b>c</a>` 编译成 `createElement('a', { b }, c)`（`plugins/jsxFactory.ts`，[#783](https://github.com/334456777/WeFlow/issues/783)）。自动运行时把子节点写进属性对象（`jsx('a', { b, children: c })`），每个带子节点的元素多一个 `children` 键，首屏会多出约 15 kB（gzip 后约 1.4 kB）。图标包同样调用 `createElement`，两种写法得到的节点相同。oxc 的经典运行时不导入工厂函数，这个插件给每个 `.tsx`、`.jsx` 文件补上导入，工厂函数和 `<>…</>` 的组件在文件里叫 `_jsx`、`_Fragment`，网页的代码不使用这两个名字；它还让 oxc 在开发服务器上不给元素加供 React 报错时用的 `__source`、`__self`：`createElement` 会把它们当成元素的属性写到页面上。`plugins/jsxFactory.test.ts` 用 `vite.config.ts` 解析出的设置编译一段 JSX，检查开发服务器和构建编译出的都是这种调用。`bun test` 不经过 Vite：Bun 按 `tsconfig.json` 的 `react-jsx` 编译，交给 React。
 - 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。生产构建删去图标组件给 React DevTools 看的 `displayName`（`plugins/iconNames.ts`），开发服务器保留。
 - 英文翻译是单独的 chunk，需要英文时才下载。它不导入其他 chunk 和 CSS，构建把 Vite 为 `import()` 准备的预加载辅助函数换成只调用导入的版本（`plugins/plainImport.ts`）；被 `import()` 的 chunk 有东西要预加载，或 Vite 的辅助函数换了模块时，构建失败。构建也不写 `<link rel="modulepreload">`，因此不带 modulepreload 的 polyfill。
 - 首屏不带压缩库：.xlsx 的每个文件由浏览器的 `CompressionStream('deflate-raw')` 压缩，`src/zip.ts` 只写文件头、中央目录和 CRC-32。
