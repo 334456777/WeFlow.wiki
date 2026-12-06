@@ -17,7 +17,7 @@ sudo install -m 755 weflow-<版本>-linux-x64/weflow /usr/local/bin/weflow
 weflow --version
 ```
 
-压缩包中是 `weflow` 程序、两份 README 和 `LICENSE`。放在 `/usr/local/bin` 的原因是 `sudo` 只在 `secure_path` 中查找命令，而 `~/.local/bin` 等用户目录不在其中；放在其他位置时，用 sudo 运行要写出完整路径，如 `sudo "$(command -v weflow)" key db --save`。从源码构建时，`make install` 同样安装到 `/usr/local/bin`。
+压缩包中是 `weflow` 程序、两份 README、`LICENSE` 和 `licenses` 文件夹（程序所含第三方代码的许可证，见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#打包)）。放在 `/usr/local/bin` 的原因是 `sudo` 只在 `secure_path` 中查找命令，而 `~/.local/bin` 等用户目录不在其中；放在其他位置时，用 sudo 运行要写出完整路径，如 `sudo "$(command -v weflow)" key db --save`。从源码构建时，`make install` 同样安装到 `/usr/local/bin`。
 
 需要中文输出时运行 `weflow lang zh`。这个设置保存在本人的配置中，用 sudo 运行时同样生效，见[命令参考](https://github.com/334456777/WeFlow/wiki/命令参考#语言)。
 

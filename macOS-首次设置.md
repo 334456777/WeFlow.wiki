@@ -18,7 +18,7 @@ sudo install -m 755 weflow-<版本>-macos-arm64/weflow /usr/local/bin/weflow
 weflow --version
 ```
 
-压缩包中是 `weflow` 程序、两份 README 和 `LICENSE`。`/usr/local/bin` 在 macOS 默认的 `PATH` 中（见 `/etc/paths`），新装的系统上可能还没有这个目录，所以先创建。从源码构建时，`make install` 同样安装到 `/usr/local/bin`。
+压缩包中是 `weflow` 程序、两份 README、`LICENSE` 和 `licenses` 文件夹（程序所含第三方代码的许可证，见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#打包)）。`/usr/local/bin` 在 macOS 默认的 `PATH` 中（见 `/etc/paths`），新装的系统上可能还没有这个目录，所以先创建。从源码构建时，`make install` 同样安装到 `/usr/local/bin`。
 
 用浏览器下载的压缩包带有隔离属性（`com.apple.quarantine`），解压和 `install` 都会把它带到 `weflow` 上。`weflow` 没有用开发者证书签名，也没有经过 Apple 公证，开启 Gatekeeper 时，macOS 拒绝运行带隔离属性的这类程序。核对校验和之后，去掉这个文件的隔离属性：
 

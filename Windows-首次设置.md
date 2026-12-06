@@ -17,7 +17,7 @@ Expand-Archive .\weflow-<版本>-windows-x64.zip -DestinationPath .
 
 第一条命令输出 `True` 表示校验通过（`Get-FileHash` 默认计算 SHA-256）。发布页还为每个压缩包附有构建来源证明，安装 [GitHub CLI](https://cli.github.com/) 后，`gh attestation verify weflow-<版本>-windows-x64.zip --repo 334456777/WeFlow` 同时验证文件的完整性和构建来源。
 
-压缩包中是 `weflow.exe`、两份 README 和 `LICENSE`。`weflow.exe` 静态链接 C 运行库，不需要安装 Visual C++ 可再发行组件包，见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#构建)。把它放到一个固定的文件夹，并把这个文件夹加入本人的 `Path`：
+压缩包中是 `weflow.exe`、两份 README、`LICENSE` 和 `licenses` 文件夹（程序所含第三方代码的许可证，见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#打包)）。`weflow.exe` 静态链接 C 运行库，不需要安装 Visual C++ 可再发行组件包，见[发布与 CI](https://github.com/334456777/WeFlow/wiki/发布与-CI#构建)。把它放到一个固定的文件夹，并把这个文件夹加入本人的 `Path`：
 
 ```powershell
 $dir = "$env:LOCALAPPDATA\Programs\weflow"
