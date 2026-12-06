@@ -4,7 +4,7 @@
 
 - macOS，已安装 Mac 版微信 4.x，并在这台 Mac 上登录过要导出的账号。图片密钥要用账号中的图片缩略图验证，因此至少收发过一张图片。
 - 取数据库密钥要用 `sudo` 运行：WeFlow 在登录时从微信进程读取密钥（ARM64 通过 `ptrace` 附加，Intel 使用系统自带的 DTrace）。Intel Mac 还需要用 `csrutil status` 确认 SIP 已关闭，修改 SIP 后要重启；DTrace 位于 `/usr/sbin/dtrace`。系统拒绝附加或 DTrace 权限不足时的处理见 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)。
-- Intel Mac 使用 DTrace 读取数据库密钥；Apple Silicon 的 ARM64 路径尚未在真实微信上实测。取图片密钥与架构无关。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
+- 取图片密钥与架构无关。同一账号在不同设备上的数据库密钥不同，其他电脑上取得的密钥打不开这台 Mac 上的数据库。
 
 ## 安装
 
@@ -58,7 +58,7 @@ macOS 上命令不等待微信重启，而是直接在当前运行的微信主�
 
 默认最多等待 180 秒，可用 `--timeout` 调整。没有运行微信时，命令报 `WeChat process not found`。用 sudo 运行时，`weflow` 使用调用者本人的配置（`~/Library/Application Support/weflow`），写入的文件交还本人，所以之后以本人身份运行的命令可以直接使用这个密钥，规则见 [Linux x64 的实现](https://github.com/334456777/WeFlow/wiki/密钥获取#linux-x64-的实现) 中的 sudo 一项（Linux 和 macOS 相同）。
 
-不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`（Intel 的 DTrace 同样需要 root）。用 sudo 运行仍报这个错误，或报 `DTrace requires additional privileges`、`could not enable tracing` 时，用 `csrutil status` 确认 SIP 已关闭，修改后重启。ARM64 上若报 `cannot find where WeChat takes its database key`、`cannot hook WeChat`，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按 `原因：` 一行对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
+不用 sudo 时，命令在提示登录之前就报 `permission denied: cannot attach to WeChat`（Intel 的 DTrace 同样需要 root）。用 sudo 运行仍报这个错误，或报 `DTrace requires additional privileges`、`could not enable tracing` 时，用 `csrutil status` 确认 SIP 已关闭，修改后重启。若报 `cannot find where WeChat takes its database key`、`cannot hook WeChat`，**不要连续重试**：macOS 和微信对反复挂钩比较敏感，可能触发系统级的拦截。按 `原因：` 一行对照 [macOS 排障](https://github.com/334456777/WeFlow/wiki/密钥获取#macos-排障)，必要时按其中的恢复步骤处理。
 
 ## 图片密钥
 
@@ -66,9 +66,9 @@ macOS 上命令不等待微信重启，而是直接在当前运行的微信主�
 weflow key image --save
 ```
 
-这一步不需要 root，以本人身份运行：命令读取微信容器中 `Documents/app_data/net*/kvcomm` 的缓存文件名推导密钥，再用账号的缩略图验证，只保存验证通过的一组。它不访问微信进程，微信是否在运行都可以。用 sudo 运行时同样到本人的主目录查找，结果相同。
+这一步不需要 root，以本人身份运行：命令读取微信容器中 `Documents/app_data/net*/kvcomm` 的缓存文件名推导密钥，再用账号的缩略图核对，恰好一组密钥能解开缩略图时才保存。它不访问微信进程，微信是否在运行都可以。用 sudo 运行时同样到本人的主目录查找，结果相同。
 
-在 macOS 微信 4.2.0（Intel）的一个真实账号上，`key image` 经 25 张缩略图验证后得到的密钥与同一账号在 Windows 上的图片密钥相同；`key image-mem`（扫描微信内存）在这个版本上得不到图片密钥（[#875](https://github.com/334456777/WeFlow/issues/875)），见[验证范围](https://github.com/334456777/WeFlow/wiki/密钥获取#验证范围)。
+`key image-mem`（扫描微信内存）在 macOS 微信 4.2.0 上得不到图片密钥，见[验证范围](https://github.com/334456777/WeFlow/wiki/密钥获取#验证范围)。
 
 ## 确认与导出
 
@@ -91,7 +91,7 @@ weflow serve
 
 启动提示给出带令牌的地址；终端中运行时，`weflow` 用 `open` 在默认浏览器中打开它。网页第一次使用时由 `weflow` 下载，见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)。
 
-`weflow serve` 以本人身份运行，所以网页首次配置向导的「数据库密钥」一步会报 `permission denied` 的权限错误。这时让微信停在登录窗口，在终端运行 `sudo weflow key db --save`：正在运行的 `weflow serve` 会读到新保存的密钥，不需要重启服务，保存后在向导中点「验证」一步确认即可；也可以在向导中手动填写 64 位十六进制的密钥。不要用 root 运行 `weflow serve`。向导的其他步骤见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用#首次配置)。
+`weflow serve` 以本人身份运行，所以网页首次配置向导的「数据库密钥」一步会报 `permission denied` 的权限错误。这时让微信停在登录窗口，在终端运行 `sudo weflow key db --save`：正在运行的 `weflow serve` 会读到新保存的密钥，不需要重启服务，保存后在向导中点「验证」一步确认即可；也可以在向导中手动填写 64 位十六进制的密钥。不要用 root 运行 `weflow serve`：服务和它运行的每个命令都会带着 root 权限。向导的其他步骤见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用#首次配置)。
 
 ## 遇到问题
 

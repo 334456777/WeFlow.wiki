@@ -57,7 +57,7 @@ sudo weflow key db --save
 weflow key image --save
 ```
 
-这一步不需要 root，以本人身份运行：命令读取 `~/.xwechat/net*/kvcomm` 中的缓存文件名推导密钥，再用账号的缩略图验证，只保存验证通过的一组。用 sudo 运行时同样到本人的主目录查找 `kvcomm`，结果相同。
+这一步不需要 root，以本人身份运行：命令读取 `~/.xwechat/net*/kvcomm` 等位置的缓存文件名推导密钥，再用账号的缩略图核对，恰好一组密钥能解开缩略图时才保存。用 sudo 运行时同样到本人的主目录查找 `kvcomm`，结果相同。
 
 `key image-mem`（扫描微信内存）在 Linux 微信 4.1.13.26 上得不到图片密钥，因为这个版本的微信不把图片密钥留在进程内存中，见[验证范围](https://github.com/334456777/WeFlow/wiki/密钥获取#验证范围)。
 
@@ -82,7 +82,7 @@ weflow serve
 
 启动提示给出带令牌的地址；终端中运行时，`weflow` 用 `xdg-open` 在默认浏览器中打开它。网页第一次使用时由 `weflow` 下载，见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI)。
 
-`weflow serve` 以本人身份运行，所以在 `ptrace_scope` 不为 0 的系统上，网页首次配置向导的「数据库密钥」一步会报 `ptrace_scope` 的权限错误。这时在终端运行 `sudo weflow key db --save`：正在运行的 `weflow serve` 会读到新保存的密钥，不需要重启服务，保存后在向导中点「验证」一步确认即可；也可以在向导中手动填写 64 位十六进制的密钥。不要用 root 运行 `weflow serve`。向导的其他步骤见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用#首次配置)。
+`weflow serve` 以本人身份运行，所以在 `ptrace_scope` 不为 0 的系统上，网页首次配置向导的「数据库密钥」一步会报 `ptrace_scope` 的权限错误。这时在终端运行 `sudo weflow key db --save`：正在运行的 `weflow serve` 会读到新保存的密钥，不需要重启服务，保存后在向导中点「验证」一步确认即可；也可以在向导中手动填写 64 位十六进制的密钥。不要用 root 运行 `weflow serve`：服务和它运行的每个命令都会带着 root 权限。向导的其他步骤见 [WebUI 使用](https://github.com/334456777/WeFlow/wiki/WebUI-使用#首次配置)。
 
 ## 遇到问题
 
