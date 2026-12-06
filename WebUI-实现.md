@@ -119,7 +119,7 @@
 - `VirtualList` 只渲染可见的行（[#159](https://github.com/334456777/WeFlow/issues/159)）：行高固定，绝对定位在一个与全部内容等高的容器中，几千个会话滚动时不会产生几千个元素。它只在要画的行的范围变化时重新渲染，滚动的每一帧只移动已画出的行；会话行用 `memo`，范围变化时只画新进入的行（[#961](https://github.com/334456777/WeFlow/issues/961)）。
 - 每帧都会运行的脚本先读后写（[#961](https://github.com/334456777/WeFlow/issues/961)）：自绘滚动条和滚动区两端的渐隐（`Scrollbar.tsx`）在滚动和面板尺寸变化（侧栏收起、卡片展开）的每一帧都运行，悬停槽（`HoverTrack.tsx`）在每次移到另一行时运行。它们先读完布局和计算样式再写，只在值变化时写样式、加类名：读写交错会让浏览器在一帧里反复排版，同一个类名再加一次也算一次属性变化，会通知监听页面的 `MutationObserver`。需要新样式立即生效、不经过渡时（悬停槽跳到位、`pageIn` 重播皮肤的进入动画），读一个不依赖布局的计算样式（`opacity`、`animationName`），只重新计算样式，不排版。
 - 漫游焦点（`roving.ts`）监听整个页面的变化，只在变化发生在某个组里或有新的组出现时重新安排 Tab 停靠点，`tabIndex` 只在变化时写（[#961](https://github.com/334456777/WeFlow/issues/961)）。
-- 加载占位的扫光在主线程上播放，每一帧都要重新计算样式、重绘。会话信息、媒体等卡片折叠时显示加载占位、展开后才读取，折叠的卡片里因此一直有占位；卡片折叠到底后，`--sweep` 暂停其中的扫光，开始展开时立即继续（与卡片 `overflow` 的切换同一做法：注册的属性加 `allow-discrete` 的过渡，折叠时延迟 `--duration-panel`），看不见的动画不再让页面其他动画的每一帧多做这份工作（[#961](https://github.com/334456777/WeFlow/issues/961)）。扫光不交给合成线程播放：平移的伪元素各自成为合成层，折叠卡片里常驻的占位会让页面每次出帧的分层开销更大。
+- 加载占位的扫光在主线程上播放，每一帧都要重新计算样式、重绘。会话信息、媒体等卡片折叠时显示加载占位、展开后才读取，折叠的卡片里因此一直有占位；卡片折叠到底后，`--sweep` 暂停其中的扫光，开始展开时立即继续（与卡片 `overflow` 的切换同一做法：注册的属性加 `allow-discrete` 的过渡，折叠时延迟 `--duration-panel`），因此看不见的动画不会让页面其他动画的每一帧多做这份工作（[#961](https://github.com/334456777/WeFlow/issues/961)）。扫光不交给合成线程播放：平移的伪元素各自成为合成层，折叠卡片里常驻的占位会让页面每次出帧的分层开销更大。
 - `plugins/sizeBudget.ts` 限制首屏需要加载的 JavaScript：700 kB，gzip 后 200 kB，超出时构建失败。
 - 构建把 `react`、`react-dom` 指到 `preact/compat`（`plugins/reactAlias.ts`）。页面用到的钩子、`createPortal` 和 `flushSync` 都在这个兼容层里，首屏因此不包含 `react-dom`。
 - 页面从 `react`、`react-dom` 只用具名导入（[#783](https://github.com/334456777/WeFlow/issues/783)）。默认导入和命名空间导入会读兼容层的默认导出对象，构建因此保留 `lazy`、`Suspense`、`hydrate` 等页面不用的部分；`plugins/reactAlias.test.ts` 检查这一点。
@@ -177,7 +177,7 @@
 - 皮肤维度（[#830](https://github.com/334456777/WeFlow/issues/830)）：皮肤与浅色、深色分开选择，当前皮肤是 `<html>` 的 `data-skin`，选择保存在浏览器的 `localStorage`（`weflow.skin`，与主题的 `weflow.theme` 分开），由 `src/skin.ts` 维护。
   - 登记与加载：可选的皮肤登记在 `skin.ts` 的 `SKINS`，默认皮肤排在第一个。其他皮肤的样式表是 `styles/skins/<id>.css`，全部规则在 `skin` 层里、写在 `:root[data-skin='<id>']` 下（`styles/layers.test.ts` 检查），只在选中时生效。它用 `import('…css?inline')` 取成 CSS 文本：打包后是一个只含字符串的脚本 chunk，第一次选中时下载，放进页面的 `<style>`。这样构建对 `import()` 不预加载任何东西的约定（`plugins/plainImport.ts`）仍然成立。样式表取不到时显示默认皮肤，下次再试；先后选了两个皮肤时，以后选的为准。
   - 首帧：`index.html` 的首帧脚本和设主题一起设好 `data-skin`。保存的是默认以外的皮肤时，先给 `<html>` 加上 `data-skin-pending` 隐藏页面（规则在 `tokens.css`），`skin.ts` 放上样式表后去掉；样式表迟迟不到时最多隐藏 3 秒，之后以默认皮肤显示。`main.tsx` 等语言和皮肤都就绪后才渲染。页面的内容安全策略按哈希放行内联脚本（见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#静态文件的规则)），改首帧脚本不需要另外设置。
-  - 只有一种主题的皮肤：只在 `:root[data-skin='<id>']` 下写颜色（以及 `color-scheme`）。`skin` 层胜过 `tokens` 层，所以在另一种主题下，它的颜色仍胜过默认皮肤在 `:root[data-theme='dark']` 下的值，不需要脚本处理。`SKINS` 里的 `themes` 写明它有哪几种主题，设置页据此说明。
+  - 只有一种主题的皮肤：只在 `:root[data-skin='<id>']` 下写颜色（以及 `color-scheme`）。`skin` 层胜过 `tokens` 层，所以在另一种主题下，它的颜色仍胜过默认皮肤在 `:root[data-theme='dark']` 下的值。`SKINS` 里的 `themes` 写明它有哪几种主题，设置页据此说明。
   - 设置页：有两个以上皮肤时，「外观」里显示「皮肤」。
   - 报告导出：导出的 HTML 的 `<html>` 和生成 PNG 用的 SVG 根元素都带上 `data-theme`、`data-skin`，皮肤的规则在副本里同样生效；皮肤的 `<style>` 和其他样式表一起复制。皮肤用到的图片要内联（`data:`），因为导出的文件离开了网页的地址，SVG 作为图片绘制时也不加载外部资源。
 - 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名（`:is()`、`:has()` 里的不算），才放进页面的样式表。
@@ -200,7 +200,7 @@
   - 按下的缩小用 `scale` 属性，不占用 `transform`。
   - 元素之间的差别用变量表达：`--press` 是按住时的缩放，日历和设置向导的选项是 `--press-scale-sm`；`--transition` 是元素完整的过渡列表，用于除角色的过渡外还有其他变化的元素（导出按钮旁的按钮展开、淡入）。
   - 因为 `roles` 层高于页面，页面和 `app.css` 只写这些元素的布局和文字（悬停时的文字颜色、选中时的粗细）。写在页面里的阴影、底色或过渡会被 `roles` 层盖掉，不会生效。
-- 外形层（[#831](https://github.com/334456777/WeFlow/issues/831)）：皮肤可以把按钮、控件、可选的项和列表行画成任意外形（如贴纸的锯齿边、随机角度、贴着外形的投影）。默认皮肤不用，界面不变。
+- 外形层（[#831](https://github.com/334456777/WeFlow/issues/831)）：皮肤可以把按钮、控件、可选的项和列表行画成任意外形（如贴纸的锯齿边、随机角度、贴着外形的投影）。默认皮肤不用。
   - 开启：`skin.ts` 里登记皮肤时写 `shapes: true`，这个皮肤生效时 `<html>` 带 `data-shapes`，`styles/roles.css` 里外形层的规则只在它下面生效。
   - 画法：这四种角色的底色和阴影（`--face`、`--lift`）改画在元素的 `::before` 上。`::before` 铺满元素、`z-index` 为 -1，元素设 `isolation: isolate`，所以它在元素的内容之下。`clip-path` 和 `mask` 会把元素自己的焦点框和阴影一起裁掉，`filter` 在裁剪之前应用、同样会被裁掉，所以裁剪只加在 `::before` 上，元素本身不被裁剪，焦点框始终完整。投影用元素上的 `filter: drop-shadow()`：它沿元素全部内容（包括被裁剪的 `::before`）的轮廓投出，文字的投影被不透明的外形挡住。
   - 令牌：每种角色一组，新拟态全为空。`-clip` 是外形（`::before` 的 `clip-path`），`-stroke` 是描边（`::before` 的 `border`），`-tilt` 是最大倾斜角（元素按自己的种子在正负之间取一个角度，设为 `rotate`），`-drop` 是元素的 `filter`。底色和背景图仍由角色的 `-bg` 令牌给出，它们本来就是 `background` 的完整取值。

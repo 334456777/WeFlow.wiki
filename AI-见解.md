@@ -119,4 +119,4 @@ WeFlow 7.0.0 及更早的版本把所有账号的记录写在 `WEFLOW_HOME/weflo
 
 自动化测试使用假模型服务 `weflow-fake-model`（见[测试与基准](https://github.com/334456777/WeFlow/wiki/测试与基准#假模型服务)）：`model_api_e2e.rs` 测试两种格式的请求内容、各种错误、重试和模型列表，`insight_e2e.rs`（只在 Linux 上编译）测试连接、触发、静默扫描、`SKIP` 和足迹总结。
 
-两种格式都在真实服务商上做过端到端验收，结果记录在 [#26](https://github.com/334456777/WeFlow/issues/26)；`serve --insight` 的后台触发和 Telegram 推送尚未在真实服务商上验证。
+两种格式、`serve --insight` 的后台触发和 Telegram 推送都在真实服务商上做过端到端验收，结果记录在 [#26](https://github.com/334456777/WeFlow/issues/26)。
