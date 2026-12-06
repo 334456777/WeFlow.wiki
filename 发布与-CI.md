@@ -121,7 +121,7 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
     - Windows x64 的数据库密钥获取所用的 wx_key 版本特征码和偏移量（`wx_key.txt`，MIT）。
     - macOS 和 Linux 的密钥获取（`macos_key_helper`、`linux_key_helper`）是桌面版 [hicccc77/WeFlow](https://github.com/hicccc77/WeFlow) 所附辅助程序的 Rust 重写（`weflow-desktop.txt`，CC BY-NC-SA 4.0）。
   - 向仓库加入其他项目的代码时，同时在 `licenses.hbs` 的「Code that is not a crate's own」一节和脚本中登记它的许可文件。
-  - 程序内置的 C 库 Zstandard、bzip2、XZ Utils 和 mimalloc：许可文件从各自 crate 的源码复制。SQLite 属于公有领域，清单里只有一句说明。
+  - 程序内置的 C 库 Zstandard 和 mimalloc：许可文件从各自 crate 的源码复制。脚本复制许可的 crate 和许可页面列出的 crate 都要在 `Cargo.lock` 里，`.github/scripts/tests/test_third_party_licenses.py` 检查，改动 `Cargo.lock` 的 PR 上运行。SQLite 属于公有领域，清单里只有一句说明。
 - `about.toml` 的 `accepted` 列出可以随程序分发的许可证。依赖的许可证不在其中或无法确定时，licenses 任务失败，发布停止：先确认这个许可证允许随二进制分发，再加进列表。
 - weflow 的 JPEG 编码器沿用 IJG 的整数 DCT 和量化表的缩放方法，IJG 的许可要求随程序声明「this software is based in part on the work of the Independent JPEG Group」：两份 README 的知识产权一节和 `THIRD-PARTY-LICENSES.html` 都写有这句话。
 
