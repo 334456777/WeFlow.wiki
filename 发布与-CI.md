@@ -48,7 +48,7 @@ DeepSeek 一列取自它的 [Claude Code 接入文档](https://api-docs.deepseek
 
 1. 查看现有 tag 和上次发布以来的提交，确定版本号，并决定是否勾选 `bench`。
 2. 在真实账号上对比上一个发布版和要发布的 `main`：用 [`compare_commands.py`](https://github.com/334456777/WeFlow/blob/main/.agents/skills/weflow-real-account/scripts/compare_commands.py) 运行 [`release_commands.txt`](https://github.com/334456777/WeFlow/blob/main/.agents/skills/weflow-real-account/scripts/release_commands.txt) 的命令，比较两个二进制的 `--json` 输出，导出的文件另外逐字节比较。每一处不同都要对应到这一版的某个 PR，对应不上的作为 bug 修复后再发版；汇总写进发版 PR。各 PR 合并前单独验证，合在一起的行为由这一步验证（[#1537](https://github.com/334456777/WeFlow/issues/1537)）。
-3. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。
+3. 提交发版 PR：改根 `Cargo.toml` 的 `[workspace.package] version`，运行 `cargo update -w` 刷新 `Cargo.lock`；有网页改动时，改 `web/package.json` 的 `version`，需要时改 `weflow.minBackendVersion`。发版 PR 带 `Release` 标签，历次的发版 PR 都可以按这个标签查到。
 4. 这个 PR 自己的 CI 全部通过后再合并。只改版本号的 PR 同样如此，因为版本号本身会改变行为：`weflow` 的版本决定网页是否适用，版本一变，`serve_api` 的测试可能开始下载真实的网页而失败（[#381](https://github.com/334456777/WeFlow/pull/381)）。
 5. 在合并后的提交上推送附注 tag `web-v<版本>`，等 `web-release.yml` 发布完成。
 6. 运行 `release.yml`：
