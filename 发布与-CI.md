@@ -57,7 +57,7 @@ DeepSeek 一列取自它的 [Claude Code 接入文档](https://api-docs.deepseek
    gh workflow run release.yml --ref main -f tag=vX.Y.Z -f notes="…"
    ```
 
-   tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。
+   tag 不存在时由 github-actions[bot] 建在 `main` 的最新提交上。`notes` 是更新日志开头这一版的概述（见下面的[发布说明](https://github.com/334456777/WeFlow/wiki/发布与-CI#发布说明)），在发版前写好，经维护者确认后填写。
 7. 发布完成后，检查 `build` job 的日志中有没有 PGO 训练的警告。
 8. 在 Wiki 仓库（`WeFlow.wiki.git`）的最新提交上打与这个版本同名的附注 tag 并推送，供使用旧版本的读者查看当时的文档。
 
@@ -140,7 +140,7 @@ Windows 目标静态链接 C 运行库（`+crt-static`），`weflow.exe` 只导�
 
 发布说明来自 `.github/release-notes.md`，开头的「更新日志」由 `release-changelog.sh` 生成：
 
-- 手动运行时填写的 notes。
+- 手动运行时填写的 notes：以 `### <版本>` 为小标题，说明版本的类别、是否兼容、命令 API 的版本和 WebUI 与 weflow 之间的版本要求，再按用户可感知的效果列出主要改动，每项附 PR 编号。
 - 与上一个版本（按版本号大小比较，`release-previous.sh`）相比关闭的 issue，按标签分组，不含文档类。
 - 没有关联 issue 的 PR。
 - 新登记的 issue。
