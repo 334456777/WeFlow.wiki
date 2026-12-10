@@ -125,7 +125,7 @@
 - 页面从 `react`、`react-dom` 只用具名导入（[#783](https://github.com/334456777/WeFlow/issues/783)）。默认导入和命名空间导入会读兼容层的默认导出对象，构建因此保留 `lazy`、`Suspense`、`hydrate` 等页面不用的部分；`plugins/reactAlias.test.ts` 检查这一点。
 - 网页的 JSX 按经典运行时编译成对 Preact 的 `createElement` 的调用，子节点是调用的参数：`<a b>c</a>` 编译成 `createElement('a', { b }, c)`（`plugins/jsxFactory.ts`，[#783](https://github.com/334456777/WeFlow/issues/783)）。自动运行时把子节点写进属性对象（`jsx('a', { b, children: c })`），每个带子节点的元素多一个 `children` 键，首屏会多出约 15 kB（gzip 后约 1.4 kB）。图标包同样调用 `createElement`，两种写法得到的节点相同。oxc 的经典运行时不导入工厂函数，这个插件给每个 `.tsx`、`.jsx` 文件补上导入，工厂函数和 `<>…</>` 的组件在文件里叫 `_jsx`、`_Fragment`，网页的代码不使用这两个名字；它还让 oxc 在开发服务器上不给元素加供 React 报错时用的 `__source`、`__self`：`createElement` 会把它们当成元素的属性写到页面上。`plugins/jsxFactory.test.ts` 用 `vite.config.ts` 解析出的设置编译一段 JSX，检查开发服务器和构建编译出的都是这种调用。`bun test` 不经过 Vite：Bun 按 `tsconfig.json` 的 `react-jsx` 编译，交给 React。
 - 图标只保留 regular、fill、bold 三种粗细（`plugins/iconWeights.ts`），代码用到其他粗细时测试失败。生产构建删去图标组件给 React DevTools 看的 `displayName`（`plugins/iconNames.ts`），开发服务器保留。
-- 英文翻译是单独的 chunk，需要英文时才下载。它不导入其他 chunk 和 CSS，构建把 Vite 为 `import()` 准备的预加载辅助函数换成只调用导入的版本（`plugins/plainImport.ts`）；被 `import()` 的 chunk 有东西要预加载（导入了别的 chunk 或 CSS），或 Vite 的辅助函数换了模块时，构建失败。唯一的例外是皮肤的脚本（`src/styles/skins/<id>/runtime.tsx`，见下文「设计语言」）：它要用页面的 Preact，可以导入首屏已经加载的 chunk（入口和它静态导入的 chunk），这些 chunk 不需要预加载。构建也不写 `<link rel="modulepreload">`，因此不带 modulepreload 的 polyfill。
+- 英文翻译是单独的 chunk，需要英文时才下载。它不导入其他 chunk 和 CSS，构建把 Vite 为 `import()` 准备的预加载辅助函数换成只调用导入的版本（`plugins/plainImport.ts`）；被 `import()` 的 chunk 有东西要预加载，或 Vite 的辅助函数换了模块时，构建失败。构建也不写 `<link rel="modulepreload">`，因此不带 modulepreload 的 polyfill。
 - 首屏不带压缩库：.xlsx 的每个文件由浏览器的 `CompressionStream('deflate-raw')` 压缩，`src/zip.ts` 只写文件头、中央目录和 CRC-32。
 - 聊天窗口使用游标分页，列表请求用 `fields` 只取需要的键。
 
@@ -142,7 +142,7 @@
 
 ## 设计语言
 
-界面的颜色、底色和阴影由皮肤给出（[#784](https://github.com/334456777/WeFlow/issues/784)）。默认皮肤是新拟态（Neumorphism，[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：所有表面与页面同为中性灰，靠凸起和凹陷的阴影区分层次，选中只靠深浅和加粗表达，不用颜色。另外两个皮肤是贴纸和液态玻璃，见下文「贴纸皮肤」「液态玻璃皮肤」。各皮肤的令牌、组件和预览见 [WeFlow 设计系统](https://claude.ai/artifact/XD1CaYzWcxznXUU4XkY7pt)，它从 `web/` 的样式整理而成，与代码不一致时以代码为准。
+界面的颜色、底色和阴影由皮肤给出（[#784](https://github.com/334456777/WeFlow/issues/784)）。默认皮肤是新拟态（Neumorphism，[#191](https://github.com/334456777/WeFlow/issues/191)、[#220](https://github.com/334456777/WeFlow/issues/220)）：所有表面与页面同为中性灰，靠凸起和凹陷的阴影区分层次，选中只靠深浅和加粗表达，不用颜色。另一个皮肤是贴纸，见下文「贴纸皮肤」。各皮肤的令牌、组件和预览见 [WeFlow 设计系统](https://claude.ai/artifact/XD1CaYzWcxznXUU4XkY7pt)，它从 `web/` 的样式整理而成，与代码不一致时以代码为准。
 
 - 令牌分三种（[#192](https://github.com/334456777/WeFlow/issues/192)、[#828](https://github.com/334456777/WeFlow/issues/828)）：
   - 各皮肤共用的令牌：字号、控件高度、圆角、间距、布局、时长和缓动，在 `styles/tokens.css`。
@@ -176,16 +176,12 @@
   - 默认皮肤给出的角色都有地方使用。
 - 皮肤维度（[#830](https://github.com/334456777/WeFlow/issues/830)）：皮肤与浅色、深色分开选择，当前皮肤是 `<html>` 的 `data-skin`，选择保存在浏览器的 `localStorage`（`weflow.skin`，与主题的 `weflow.theme` 分开），由 `src/skin.ts` 维护。
   - 登记与加载：可选的皮肤登记在 `skin.ts` 的 `SKINS`，默认皮肤排在第一个。其他皮肤的样式表是 `styles/skins/<id>.css`，全部规则在 `skin` 层里、写在 `:root[data-skin='<id>']` 下（`styles/layers.test.ts` 检查），只在选中时生效。它用 `import('…css?inline')` 取成 CSS 文本：打包后是一个只含字符串的脚本 chunk，第一次选中时下载，放进页面的 `<style>`。这样构建对 `import()` 不预加载任何东西的约定（`plugins/plainImport.ts`）仍然成立。样式表取不到时显示默认皮肤，下次再试；先后选了两个皮肤时，以后选的为准。
-  - 皮肤的脚本（[#1733](https://github.com/334456777/WeFlow/issues/1733)）：样式表画不出的部分（液态玻璃的 WebGL 玻璃）由皮肤登记的 `runtime` 画，它是 `styles/skins/<id>/runtime.tsx`，默认导出启动它、返回停止它的函数。
-    - 加载：选中皮肤时脚本与样式表同时开始下载。样式表到了皮肤就换上，页面不等脚本；脚本到了、皮肤仍是它时才启动。换成别的皮肤时，旧皮肤的脚本在新皮肤换上的同时停止。脚本下载失败时皮肤只有样式表的样子，下次选中再试。
-    - 所以样式表本身就是皮肤完整的样子：脚本还没到、浏览器不支持（没有 WebGL2）以及导出的报告里，都是样式表画的样子。
-    - 脚本要用页面的 Preact，可以导入首屏已经加载的 chunk，`plugins/plainImport.ts` 只对皮肤的脚本放开这一点（见[性能](https://github.com/334456777/WeFlow/wiki/WebUI-实现#性能)）。
   - 首帧：`index.html` 的首帧脚本和设主题一起设好 `data-skin`。保存的是默认以外的皮肤时，先给 `<html>` 加上 `data-skin-pending` 隐藏页面（规则在 `tokens.css`），`skin.ts` 放上样式表后去掉；样式表迟迟不到时最多隐藏 3 秒，之后以默认皮肤显示。`main.tsx` 等语言和皮肤都就绪后才渲染。页面的内容安全策略按哈希放行内联脚本（见 [WebUI](https://github.com/334456777/WeFlow/wiki/WebUI#静态文件的规则)），改首帧脚本不需要另外设置。
   - 只有一种主题的皮肤：只在 `:root[data-skin='<id>']` 下写颜色（以及 `color-scheme`）。`skin` 层胜过 `tokens` 层，所以在另一种主题下，它的颜色仍胜过默认皮肤在 `:root[data-theme='dark']` 下的值。`SKINS` 里的 `themes` 写明它有哪几种主题，设置页据此说明。
   - 设置页：有两个以上皮肤时，「外观」里显示「皮肤」。
   - 报告导出：导出的 HTML 的 `<html>` 和生成 PNG 用的 SVG 根元素都带上 `data-theme`、`data-skin`，皮肤的规则在副本里同样生效；皮肤的 `<style>` 和其他样式表一起复制。皮肤用到的图片要内联（`data:`），因为导出的文件离开了网页的地址，SVG 作为图片绘制时也不加载外部资源。
 - 样式表按页面划分（[#732](https://github.com/334456777/WeFlow/issues/732)）：`app.css` 是各页面共用的部分（基础控件、布局、侧栏、列表行、骨架屏、卡片、字段、日历和窄屏的媒体查询等）；只属于一个页面的规则放在该页面目录下的 CSS 文件里（如 `backup/BackupPage.css`、`chat/chat.css`、`shell/PreviewDialog.css`），由页面的模块导入。一条规则的每个选择器都含有只被这个页面的组件使用的类名（`:is()`、`:has()` 里的不算），才放进页面的样式表。
-- 层叠层（[#827](https://github.com/334456777/WeFlow/issues/827)）：样式表分在五个 `@layer` 里，从低到高是 `tokens`（`styles/tokens.css` 和默认皮肤 `styles/neumorphism.css`）、`app`（`app.css`）、`pages`（各页面的样式表）、`roles`（交互角色各状态的样子，`styles/roles.css`，见下一条）和 `skin`（皮肤，[#784](https://github.com/334456777/WeFlow/issues/784)）。层与层之间只比先后、不比优先级：作用于同一元素、同一属性时，页面规则不论选择器长短都胜过共用规则，角色的状态胜过这两者，皮肤的规则又胜过前面所有的层；同一层里仍按优先级和先后比较。所以页面规则只写页面自己的类名，不需要在选择器里加上共用的类名来提高优先级（[#737](https://github.com/334456777/WeFlow/issues/737)）；反过来，共用规则（包括窄屏的媒体查询和减少动画的规则）也盖不过页面规则，页面元素在某种状态、宽度或减少动画时要变的样式写在页面自己的样式表里。`!important` 的声明按相反的顺序比较，前面的层胜出。层的顺序在第一次出现时确定，所以写在 `tokens.css` 开头，`main.tsx` 最先导入 `tokens.css`；每个样式表的全部规则都包在所属的层里，不在任何层里的规则会胜过所有层。`styles/layers.test.ts` 检查这几点。声明的最前面还有一个 `components` 层，它不是 WebUI 自己的：液态玻璃皮肤用的组件库把玻璃要的定位（`position: relative`）写在这个名字的层里，排在最低，页面给元素设的定位才胜过它；不先声明的话，它会排到所有层之后。报告导出（`reports/reportFiles.ts`）复制页面的样式表时层一并复制，导出自己追加的少量规则不在层里，胜过页面的规则。
+- 层叠层（[#827](https://github.com/334456777/WeFlow/issues/827)）：样式表分在五个 `@layer` 里，从低到高是 `tokens`（`styles/tokens.css` 和默认皮肤 `styles/neumorphism.css`）、`app`（`app.css`）、`pages`（各页面的样式表）、`roles`（交互角色各状态的样子，`styles/roles.css`，见下一条）和 `skin`（皮肤，[#784](https://github.com/334456777/WeFlow/issues/784)）。层与层之间只比先后、不比优先级：作用于同一元素、同一属性时，页面规则不论选择器长短都胜过共用规则，角色的状态胜过这两者，皮肤的规则又胜过前面所有的层；同一层里仍按优先级和先后比较。所以页面规则只写页面自己的类名，不需要在选择器里加上共用的类名来提高优先级（[#737](https://github.com/334456777/WeFlow/issues/737)）；反过来，共用规则（包括窄屏的媒体查询和减少动画的规则）也盖不过页面规则，页面元素在某种状态、宽度或减少动画时要变的样式写在页面自己的样式表里。`!important` 的声明按相反的顺序比较，前面的层胜出。层的顺序在第一次出现时确定，所以写在 `tokens.css` 开头，`main.tsx` 最先导入 `tokens.css`；每个样式表的全部规则都包在所属的层里，不在任何层里的规则会胜过所有层。`styles/layers.test.ts` 检查这几点。报告导出（`reports/reportFiles.ts`）复制页面的样式表时层一并复制，导出自己追加的少量规则不在层里，胜过页面的规则。
 - 交互状态（[#829](https://github.com/334456777/WeFlow/issues/829)）：按钮、控件、可选的项、列表行和勾选框，在静止、悬停、选中或打开、按住、禁用时的阴影、底色和选中时的文字颜色，以及过渡和按下的缩小，都写在 `styles/roles.css`（`roles` 层），每个角色只写一处。
   - 选择器都包在 `:where()` 里，没有权重，同一角色里后写的状态胜出，顺序依次是静止、悬停、选中或打开、按住、禁用。选中的行在悬停时保持选中的样子；按住时不论是否选中都一样；禁用时没有悬停和按下。
   - 各状态给出的是这个状态的底色 `--face` 和阴影 `--lift`，再由一条规则画成元素的 `background`、`box-shadow`；皮肤有外形层时改由外形层画（见下文「外形层」）。两个变量用 `@property` 注册为不继承，嵌套在角色里的角色不会取到外层的值。按钮、控件和可选的项静止时就有底色，列表行只在选中时有。
@@ -230,7 +226,7 @@
 - 选中时加粗的标签始终按粗体宽度占位（[#772](https://github.com/334456777/WeFlow/pull/772)）：芯片和设置向导的步骤在选中时把标签设为 semibold，拉丁字母和数字的粗体比常规体宽。标签写成 `Chip.tsx` 的 `SteadyLabel`（芯片用同一文件的 `Chip`），`.steady-label` 在标签下面放一份 `content: attr(data-label)` 的粗体副本（`visibility: hidden`、高度 0），使标签不论是否选中都和粗体一样宽，选中一项不会挤动同一行后面的项。副本不可见，不进入无障碍树，不改变按钮的可访问名称。宽度由等宽网格列、`flex: 1` 或整行决定的控件（分段控件、侧栏导航、日历、手机标签栏和导航面板）不受加粗影响，不用 `SteadyLabel`。
 - 内容的进入动画（[#776](https://github.com/334456777/WeFlow/issues/776)）：从透明、下移半个 `--enter-offset` 的位置进入，时长 `--duration-base`，缓动 `--ease-out`，与 `app.css` 的 `content-in` 关键帧相同。切换主导航时，App 让新页面的面板进入，操作控制台显示的卡片有变化时一起进入（设置页沿用之前浏览的记录页的卡片，进入设置页时控制台不动）；`BrowserPanel` 的 `detailKey` 是右侧显示的那一项（会话、联系人、发布者、商户、设置的分类），同一页里它变化时右侧内容进入，换页时只播放面板的动画。两处都经 `motion.ts` 的 `pageIn`，由 `contentIn` 用 Web Animations API 播放（皮肤给出 `--page-in` 时改播皮肤的动画，见下一条），不重新挂载组件，页面的状态不受影响；减少动画时时长令牌为 0，不播放。
 - 装饰层与换页（[#832](https://github.com/334456777/WeFlow/issues/832)）：皮肤可以在页面下面挂装饰（贴纸、手绘图），每次换页时更换，并用自己的动画让新的页面进来。
-  - 装饰层：`Backdrop.tsx` 渲染 `.backdrop`，固定在窗口、`z-index` 为 -1，位于所有内容之下，不接收指针，带 `aria-hidden`。皮肤在自己的样式表里画它：`--backdrop-count` 是轮换的装饰张数，`data-turn` 是当前一张（换页次数对张数取模），按 `.backdrop[data-turn='n']` 选图；`data-page` 同样对张数取模，但只数换页、不数换详情（见下一条）；轮换两张以上时，每次换页这一层按新的 key 重新挂载，皮肤给它的动画随之重播。只有一张时没有可换的，这一层一直留着：皮肤给它的循环动画（液态玻璃流动的光晕）不因换页从头开始。页面背景只画在 `html` 上，`body` 没有背景，否则会盖住装饰层。
+  - 装饰层：`Backdrop.tsx` 渲染 `.backdrop`，固定在窗口、`z-index` 为 -1，位于所有内容之下，不接收指针，带 `aria-hidden`。皮肤在自己的样式表里画它：`--backdrop-count` 是轮换的装饰张数，`data-turn` 是当前一张（换页次数对张数取模），按 `.backdrop[data-turn='n']` 选图；`data-page` 同样对张数取模，但只数换页、不数换详情（见下一条）；每次换页这一层按新的 key 重新挂载，皮肤给它的动画随之重播。页面背景只画在 `html` 上，`body` 没有背景，否则会盖住装饰层。
   - 没有装饰（`--backdrop-count` 为 0，新拟态）时不渲染这一层：Chrome 把固定在窗口的层单独合成，压在它上面的内容随之合成，文字失去亚像素抗锯齿。张数是皮肤的令牌，换皮肤时由 `skin.ts` 的 `useSkinOn` 让装饰层重新读取。
   - 换页：App 切换主导航、`BrowserPanel` 的 `detailKey` 变化时调用 `pageIn`。`pageTurn.ts` 记两个数：`turn` 每次都加一，装饰层随之换下一张；`page` 只在换页时加一，`BrowserPanel` 换详情时向 `pageIn` 传 `detail: true`，不加。装饰层把 `page` 对张数取模写在 `data-page` 上，供皮肤贴在页面本身、换详情时应当留着的东西使用（如贴纸皮肤的胶带）。`pageIn` 再播放皮肤的 `--page-in`（`animation` 的取值，关键帧写在皮肤的样式表里），没有时由 `contentIn` 淡入上移。皮肤的动画写在元素的行内样式上，放完后清掉，`animation` 回到样式表的值。打开页面时自动选中第一项（详情从无到有）只算内容进入，不翻页。
     - 动画放完之前又换页时从头重播：`pageIn` 先把行内的 `animation` 设为 `none` 再设回。浏览器取消正在播放的那一次，`animationcancel` 到下一帧才发出，这时同名的动画已经重新开始。所以 `pageIn` 收到 `animationcancel` 时先用 `getAnimations()` 查同名的动画是否仍在播放：仍在播放就不当作结束；不在播放（如元素被隐藏）才清掉行内样式。
@@ -310,35 +306,6 @@
 - 手机（宽度不超过 640px）：
   - 进入动画：页面和窗口一样宽，倾斜的进入动画会让页面伸出窗口，出现横向滚动。所以手机上的进入动画是不倾斜的 `sticker-page-rise`，`.main-area` 设为 `overflow-x: clip`，伸出面板角的胶带由窗口裁掉。
   - 装饰：面板几乎盖住整张纸，控制台底部的贴纸会从标签栏下面露出来。所以手机上这组贴纸不画在装饰层上，而是淡淡地印在面板右下角（100×120px），上面盖一层半透明的纸色，压在上面的行仍然清楚。
-
-### 液态玻璃皮肤
-
-液态玻璃皮肤（id `liquid-glass`，[#1733](https://github.com/334456777/WeFlow/issues/1733)）还原 [Liquid Glass UI](https://liquidglass.onemorethink.dev/) 的玻璃：按钮、控件和可选的项是一块块会弯折背后页面的玻璃，指针下鼓起，按下时变大，边缘有光和投影。它有浅色和深色两种主题，不用外形层。样式表是 `styles/skins/liquid-glass.css`，脚本是 `styles/skins/liquid-glass/runtime.tsx`，原始令牌以 `--liquid-glass-` 开头。
-
-- 玻璃的来源：
-  - 玻璃由 Liquid Glass UI（MIT）的三个文件画出，原样放在 `web/vendor/liquid-glass/`，带上它的 LICENSE：`engine.ts` 是共用的 WebGL2 引擎和着色器，`dom-snapshot.ts` 把页面画成一张图，`glass-layer.tsx` 是把一个元素变成玻璃的 React 组件 `GlassLayer`。库要求不改写引擎和着色器，外观就是其中的常数。
-  - 清玻璃先把元素背后的页面画成一张图（只画 body 里的东西：背景色、渐变、图片、文字和内联 SVG，不画阴影、伪元素、遮罩和滤镜，但处理 `backdrop-filter` 的模糊），再弯折边缘、磨砂、着色，画在元素自己的 canvas 上；着色玻璃取元素自己的底色。所有玻璃共用一个 WebGL2 上下文，静止时不画。
-  - 许可要求随代码附上，构建又会去掉注释，所以许可全文是脚本的一项导出（`LIQUID_GLASS_LICENSE`，以 `?raw` 导入），和库的代码打包在同一个文件里。
-- 皮肤的脚本：
-  - 页面的组件不知道皮肤，脚本用 `MutationObserver` 按角色的类名找出要画成玻璃的元素：主要按钮和 `as-button` 是着色玻璃；次要按钮、图标按钮、`as-control`、芯片和 `as-option` 是清玻璃，其中选中的可选项和打开着的控件是着色玻璃。资源页的格子（`.resource-open`）不画成玻璃：缩略图铺满格子，玻璃只剩一圈边。列表行、面板和卡片也不画成玻璃，照库的版面规则，玻璃只用在控件上。
-  - 每个元素带上 `data-glass-host`，脚本给它一个 `GlassLayer`。这些组件渲染在一个不在页面上的 React 根里，经 portal 放进各自的元素，玻璃的 canvas 排在元素原有的子节点之后、绝对定位，不影响页面的组件更新元素。元素离开页面、类名变了或选中状态变了时，脚本取下或改换它的玻璃；停止时取下所有玻璃和属性。
-  - `GlassLayer` 用 React 19 的 `<style href precedence>` 把库的样式（`GLASS_CSS`）放进 `<head>`、只放一份；Preact 不支持，脚本在 Preact 创建这样的节点时（`options.vnode`）把样式放进 `<head>`，节点本身不渲染。样式里的定位规则在 `components` 层（见上文「层叠层」）。
-  - 玻璃画出第一帧后元素带 `data-glass-ready`，库的样式用 `!important` 去掉元素的底色、边框、阴影和模糊，由玻璃来画；之前是皮肤样式表给的样子。
-  - 引擎把鼓起、按下变大和拉长写在元素的 `scale`、`translate` 上，每帧一次，所以玻璃元素的过渡里去掉了 `scale`（过渡会拖慢每一帧的值），角色按下时的缩小（`--press`）设为 1。
-  - 玻璃只在自己有变化时（指针、大小、滚动）重画背后的图。新页面进来时，玻璃画第一帧的那一刻页面还在淡入，所以脚本等页面上有限长的动画和过渡都结束后，给每块玻璃发一次库约定的 `glass-measure` 事件，让它重新量、重新画。
-  - 「减少动画」时（`<html>` 的 `reduced-motion` 类）玻璃不鼓起、不随指针拉长；系统的 `prefers-reduced-motion` 由引擎自己处理。
-- 画出之前的样子：样式表给出库里各组件自己的 CSS 外观。
-  - 清玻璃是 60% 的白色、12px 的模糊、黑色 10% 的细边和一层很浅的投影（GlassButton 的回退），深色时是 10% 的白色和白色 15% 的细边。
-  - 主要操作是 `#171717` 的着色玻璃，深色时是白色；会删除东西的主要操作是玫红色（`#e11d48`）。选中的可选项是蓝色（`#1f6feb`，库的蓝色 `#3291ff` 上的白字对比度不够 4.5:1），打开着的控件是白色。图标按钮是正圆，不能用的按钮淡到 40%。
-- 页面：
-  - 底是纯白（深色时近黑），上面五团 Apple 系统色的光晕（蓝、靛、粉、橙、青），每团是一层径向渐变，中心最浓，向外淡到透明。它们画在装饰层上（`--backdrop-count` 是 1），清玻璃背后的图里因此有这些颜色。
-  - 光晕的位置由一个用 `@property` 注册、不继承的角度 `--liquid-glass-flow` 算出，它在约 40 秒里转一圈，每团光晕按各自的正弦、余弦绕着自己的地方画椭圆，一圈之后接上开头。这个角度只在装饰层上变化，页面上别的元素不跟着重算样式；位置写成视口单位，算出来是像素，玻璃拍下的就是那一刻的位置。减少动画时时长为 0，光晕不动。
-  - 装饰层在 `app.css` 里固定在窗口上，而玻璃拍下的图里固定在窗口上的元素画在最上面，会盖住面板。页面本身不滚动时（比手机宽、也不太矮的窗口），这个皮肤的装饰层绝对定位，位置与固定时相同，又按负的 `z-index` 画在最下面；页面滚动时仍然固定，玻璃背后的图里光晕盖着面板，与面板上透出的颜色相差不多。
-- 面板：布局的面板、操作控制台的卡片和侧栏是普通的面板（照库的版面规则），66% 的白色加 24px 的磨砂，透出下面流动的颜色；侧栏在 `app.css` 里直接画在页面上，这个皮肤同样给它一块磨砂的白色。面板里的卡片是 85% 的白色（GlassCard 的白色），不磨砂。文字在这些面板上的对比度不低于 4.5:1。
-- 浮层与对话框：弹出层、提示条、手机导航面板和对话框是库里弹出的表面和 GlassDialog 的玻璃，60% 的白色、10.25px 的磨砂、0.3px 的细边和更深的投影。设置向导的对话框是 38px 的圆角，打开时从 92% 弹到自己的大小，用 GlassDialog 的弹簧（`linear()` 写出的曲线），略微超过再落定。
-- 开关和勾选框：库的 Switch、Checkbox 停下来时的样子，灰色的轨道（`#c6c5c9`）和白色的旋钮，打开、勾上时是库的蓝色；分段控件是浅灰的轨道里一条白色的胶囊，与 GlassTabs 停下来时相同。
-- 进入动画：`--page-in` 是 `liquid-glass-rise`，新页面从 97% 的大小弹到自己的大小，同时淡入，用同一条弹簧；透明度超过 1 的部分不起作用，所以淡入在前约 0.17 秒就完成。手机上页面和窗口一样宽，超过自己大小的那一下由 `.main-area` 的 `overflow-x: clip` 裁掉。
-- 字体：`--font-sans` 以系统界面字体打头，在 Apple 设备上是 SF。
 
 ## 示例数据
 
