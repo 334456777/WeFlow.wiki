@@ -13,7 +13,7 @@
 | 步骤 | 命令 | 说明 |
 |---|---|---|
 | 数据库目录 | `db detect`、`db wxid` | 自动查找数据目录，也可以手动填写文件夹，然后列出其中的账号 |
-| 数据库密钥 | `key db --save` | 作为后台任务运行，需要在登录窗口点「进入微信」，可以取消；说明按服务端的平台给出：Windows 和 Linux 要退出并重新打开微信，分别需要管理员身份、root 或允许 ptrace，macOS 直接挂钩停在登录窗口的微信，需要 sudo，Intel 芯片的 Mac 还要关闭 SIP（见[密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取#数据库密钥)）；也可以手动填写 64 位十六进制的密钥 |
+| 数据库密钥 | `key db --save` | 作为后台任务运行，需要在登录窗口点「进入微信」或「登录」，可以取消；说明按服务端的平台给出：Windows 和 Linux 要退出并重新打开微信，分别需要管理员身份、root 或允许 ptrace，macOS 直接挂钩停在登录窗口的微信，需要 sudo，Intel 芯片的 Mac 还要关闭 SIP（见[密钥获取](https://github.com/334456777/WeFlow/wiki/密钥获取#数据库密钥)）；也可以手动填写 64 位十六进制的密钥 |
 | 图片密钥 | `key image --save`（Windows、Linux、macOS） | 读取微信的 `kvcomm` 缓存，用本机的缩略图验证（[#875](https://github.com/334456777/WeFlow/issues/875)）；失败时提示先在微信里打开几张图片再重试。各命令的细节见[图片密钥](https://github.com/334456777/WeFlow/wiki/密钥获取#图片密钥) |
 | 验证 | `db test` | 确认数据库可以打开，失败时说明原因和要回到哪一步 |
 
