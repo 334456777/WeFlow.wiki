@@ -1,4 +1,4 @@
-本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid`、数据库取钥、`key image` 和读取导出已在 macOS 15 上的微信 4.2.0（Intel）真实账号上验证过；Apple Silicon 尚未在真实微信上实测（[#999](https://github.com/334456777/WeFlow/issues/999)）。
+本页按顺序给出在 macOS 上开始使用 `weflow` 的步骤：安装、设置数据目录和账号、取得数据库密钥和图片密钥、确认数据库可以打开、导出聊天记录、打开网页界面。各步骤的原理、参数和排障见所链接的主题页。`db detect`、`db wxid`、数据库取钥、`key image` 和读取导出已在 macOS 15 上的微信 4.2.0（Intel）真实账号上验证过，其中除导出以外的各项也在 macOS 26 上的微信 4.2.1（Intel）真实账号上验证过；Apple Silicon 尚未在真实微信上实测（[#999](https://github.com/334456777/WeFlow/issues/999)）。
 
 ## 前提
 
